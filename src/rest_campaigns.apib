@@ -1,131 +1,333 @@
-# Campaigns
-Marketing campaigns
-
 # Group Campaigns
 
-## Campaigns [/campaigns]
+Campaigns send marketing messages to customers by email, SMS and push notification. There are three types:
 
-### Create campaign [POST]
+|type|Description|
+|-----|----|
+|regular|Sent once, now or at a scheduled time|
+|recurring|Runs automatically (daily, weekly or monthly) and sends to the customers who match its criteria at each run. Each run is stored as a separate campaign sharing the same `group_id`|
+|geofenced|Sent as an in-app notification when a customer enters or leaves a geofence|
 
-Only support 2 type of auto campaigns
-- Birthday campaign
-- First visit campaign
+**Value codes**
 
-All common
-|Name|Type|Description|
-|-----|----|-----------|
-|name|string|`Required` Campaign name, max:100|
-|send_by|integer|`integer` (1,2,3,4) 1 - send by email and SMS, 2 - send by push, 3 - send by email, 4 - send by SMS|
-|send_by_priority|string|Required if send by email and SMS (`email,sms,push`, `email,push,sms`,`sms,email,push`, `sms,push,email`, `push,email,sms`, `push,sms,email`)|
-|targeted_customer_criteria|array|`Required`|
-|auto|boolean|`required` (1)|
-|exclude_dormants|boolean|`Optional` Default true if exclude Dormant Customers|
-|exclude_customer_in_previous_campaign_past_days|integer|`Optional` Exclude customers reached in previous campaigns in the last X days|
-|exclude_customer_in_previous_campaign_past_hours|integer|`Optional` Exclude customers reached in previous campaigns in the last X hours|
-|exclude_customer_in_previous_automated_campaign_past_days|integer|`Optional` Exclude customers reached in automated campaigns in the last X days|
-|exclude_customer_in_previous_automated_campaign_past_hours|integer|`Optional` Exclude customers reached in automated campaigns in the last X hours|
-|exclude_customer_in_previous_campaign|boolean|`Optional` Default false. Exclude customers reached in previous campaigns|
-|email_subject|string|Required if send_by is 1 or 3, max:255|
-|email_body|string|Required if send_by is 1 or 3 and no offer attached|
-|sms_body|string|Required if send_by is 1 or 4, max:123|
-|push_title|string|Required if send_by is 2, max:250|
-|push_text|string|Required if send_by is 2, max:250|
-|push_link|string|`Optional` max:250|
-|delivery_date|string|`Optional` ISO 8601 date. Example: `2000-07-01T00:00:00+00:00`|
-|expiry_date|string|`Optional` ISO 8601 date. Example: `2000-07-01T00:00:00+00:00`|
-|send_to_invalid_phone_number|boolean|Required if send_by is 1 or 4|
-|include_offer_link_in_sms|boolean|Required if send_by is 1 or 4|
-|include_referral_link_in_sms|boolean|Required if send_by is 1 or 4|
-|offers|array|`Optional`|
-|offers.*.id|integer|Required with offer|
-|offers.*.type|string|Required with offer (`points_multiplier`, `bonus_product`, `bonus_points`, `visits_multiplier`, `redeem_free_product`, `redeem_discount_amount`, `redeem_discount_percentage`, `free_product`, `discount_percentage`, `discount_amount`)|
+|Field|Values|
+|-----|----|
+|send_by|1 - email and SMS (and push, following `send_by_priority`), 2 - push only, 3 - email only, 4 - SMS only, 5 - SMS and push|
+|send_by_priority|Order in which channels are tried for each customer; the customer gets the campaign on the first channel they can be reached on. One of: `email,sms` `sms,email` `email,sms,push` `email,push,sms` `sms,email,push` `sms,push,email` `push,email,sms` `push,sms,email` `sms,push` `push,sms` `email` `sms` `push`|
+|frequency|0 - once, 1 - daily, 2 - weekly, 3 - monthly|
+|status|`draft`, `scheduled`, `active`, `completed`, `canceled`|
 
-
-*Body parameters* specific for Birthday campaign
-
-All common +
+**Campaign attributes**
 
 |Name|Type|Description|
 |-----|----|-----------|
-|targeted_customer_criteria.*.id|integer|`Required` 9 - birthday campaign|
-|targeted_customer_criteria.*.days|integer|`Required` Customers with upcoming birthdays. Notify X day(s) before their birthday.|
+|id|integer|Campaign ID|
+|group_id|integer|For recurring campaigns, the ID shared by all runs of the campaign|
+|name|string|Campaign name|
+|subject|string|Email subject|
+|html_content|string|Email body (HTML)|
+|plain_content|string|SMS body|
+|push_title|string|Push notification title|
+|push_body|string|Push notification text|
+|push_link|string|Link opened from the push notification|
+|push_image|string|Push notification image URL|
+|status|string|`draft`, `scheduled`, `active`, `completed` or `canceled`|
+|type|string|`regular`, `recurring` or `geofenced`|
+|frequency|integer|0 - once, 1 - daily, 2 - weekly, 3 - monthly|
+|delivery_methods|object|Channels used: `email`, `sms`, `push` (booleans), in priority order|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+|scheduled_at|string|Send date, ISO 8601|
+|expires_at|string|End date of a recurring or geofenced campaign, ISO 8601. Not meaningful for regular campaigns|
+|offers|array|Offers and rewards attached to the campaign|
+|options|object|The targeting and delivery settings the campaign was created with|
+|allowed_actions|array|Actions available for the campaign: `clone`, `edit`, `cancel`|
+|ab_test|object|A/B test settings and results, or `null`|
+|business|object|The business (`id`, `name`, ...)|
 
+## Campaigns [/campaigns{?page,per_page,sort,status,type,created_at,include}]
 
-*Body parameters* specific for First visit campaign
+### List campaigns [GET]
 
-All common +
+Returns the business's campaigns, newest first. Geofenced campaigns are listed with List geofenced campaigns instead.
+
+**Query Parameters**
 
 |Name|Type|Description|
 |-----|----|-----------|
-|targeted_customer_criteria.*.id|integer|`Required` 13 - First visit campaign|
-|targeted_customer_criteria.*.days|integer|`Required` New clients, X days after the First visit|
-|targeted_customer_criteria.*.branch_id|string|`Optional` Branch id. First visit at a specific branch|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of campaigns per page. Default value 50|
+|sort|string|`Optional.` `created_at` or `end_at`; prefix with `-` for descending. Default `-created_at`|
+|status|string|`Optional.` Filter, e.g. `eq%7Ccompleted` or `in%7Cscheduled,active`|
+|type|string|`Optional.` Filter, e.g. `eq%7Cregular` or `in%7Cregular,recurring`|
+|created_at|string|`Optional.` Filter on the creation date (UTC), e.g. `gte%7C2026-01-01T00:00:00+00:00` or `between%7C2026-01-01T00:00:00+00:00,2026-01-31T23:59:59+00:00`|
+|include|string|`Optional.` `statistics` adds the results of completed campaigns|
 
-Example creating a birthday campaign
+Filters use the format `operator|value`, URL-encoded (`|` is `%7C`). Operators: `eq`, `gt`, `gte`, `lt`, `lte`, `in`, `between`.
+
+Example
+
 ```
-POST /campaign HTTP/1.1
+GET /campaigns?status=in%7Cscheduled,active&per_page=20 HTTP/1.1
 Host: api.kangaroorewards.com
-Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
 Accept: application/vnd.kangaroorewards.api.v1+json;
-X-Application-Key: eyXai0XD7SLLzaOeJW...
 Content-Type: application/json
-
-{
- "name": "Happy birthday",
- "send_by": 1,
- "sms_body": "Happy birthday! 1000 points for you",
- "send_by_priority": "email,sms,push",
- "targeted_customer_criteria":[
- {
-  "id": 9,
-  "days": 1
-  }
- ],
- "auto": true,
- "email_subject": "Happy birthday",
- "offers":[
-    {
-     "id": 1485,
-     "type": "bonus_points"
-    }
- ],
- "include_offer_link_in_sms": false,
- "include_referral_link_in_sms": false,
- "send_to_invalid_phone_number": false
-}
 ```
 
-Example creating a first visit campaign
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 111842,
+              "group_id": 1794596509,
+              "name": "Spring rewards",
+              "subject": "",
+              "html_content": "",
+              "plain_content": "Retrorant: Hi {CUSTOMER_NAME}, spring rewards are here.",
+              "push_title": "",
+              "push_body": "",
+              "push_link": "",
+              "push_image": "",
+              "status": "scheduled",
+              "type": "regular",
+              "frequency": 0,
+              "delivery_methods": {
+                "sms": true,
+                "email": false,
+                "push": false
+              },
+              "created_at": "2026-11-13T19:01:49+00:00",
+              "updated_at": "2026-11-13T19:01:49+00:00",
+              "scheduled_at": "2027-01-15T15:00:00+00:00",
+              "expires_at": "2026-11-13T19:01:49+00:00",
+              "offers": [],
+              "options": {
+                "send_by": 4,
+                "send_by_priority": "sms",
+                "auto": false,
+                "delivery_date": "2027-01-15T15:00:00+00:00",
+                "send_to_invalid_phone_number": false,
+                "include_offer_link_in_sms": false,
+                "include_referral_link_in_sms": false,
+                "targeted_customer_criteria": [
+                  {
+                    "id": 8
+                  }
+                ]
+              },
+              "allowed_actions": [
+                "clone",
+                "edit",
+                "cancel"
+              ],
+              "ab_test": null,
+              "business": {
+                "id": "11ec301915969e50bb52e2865c66d9cc",
+                "name": "Retrorant",
+                "...": "business attributes"
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/campaigns?page=1",
+            "last": "https://api.kangaroorewards.com/campaigns?page=8",
+            "prev": null,
+            "next": "https://api.kangaroorewards.com/campaigns?page=2"
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 8,
+            "path": "https://api.kangaroorewards.com/campaigns",
+            "per_page": 20,
+            "to": 20,
+            "total": 156
+          }
+        }
+
+### Create a campaign [POST /campaigns]
+
+Creates a campaign. A regular campaign that is not a draft is queued right away and sent at its send date (now, or `delivery_date` / `schedule_date`). Sending uses the business's marketing credits.
+
+Text fields (`name`, `email_subject`, `email_body`, `sms_body`, `push_title`, `push_text`, `push_link`, `push_image_url`) can be sent as plain text or base64-encoded.
+
+> **NOTE:** Messages are only sent to customers who gave consent for that channel. SMS campaigns must include the business's marketing name in `sms_body`. When a scheduled send time falls outside 8:00-21:00 in the business's time zone, it is moved to 8:00.
+
+*Body parameters: campaign*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|name|string|`Required` 1-100 characters. Must be unique for the business (except for drafts)|
+|idempotency_key|string|`Required` A unique key per creation attempt. Sending the same key again returns `422` "Creating campaign already in progress", which prevents duplicates when you retry|
+|send_by|integer|`Required` 1-5 (see Value codes)|
+|send_by_priority|string|`Required` Channel order (see Value codes)|
+|auto|boolean|`Required` `true` for a recurring campaign, `false` for a regular one|
+|targeted_customer_criteria|array|`Required` Who receives the campaign. At least one criterion (see Targeting criteria)|
+|apply_and_criteria|boolean|`Optional` `true`: customers must match all criteria. Default `false`: customers matching any criterion|
+|exclude_dormants|boolean|`Optional` Exclude dormant customers. Default `true`|
+|draft|boolean|`Optional` Save as a draft: nothing is checked, queued or charged|
+
+*Body parameters: content*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|email_subject|string|`Required` for `send_by` 1 and 3. max: 255 characters|
+|email_body|string|Email HTML. `Required` for `send_by` 1 and 3 when no `offers` are attached|
+|sms_body|string|`Required` for `send_by` 1, 4 and 5. max: 900 characters. Must contain the business's marketing name|
+|push_title|string|`Required` for `send_by` 2. max: 250 characters|
+|push_text|string|`Required` for `send_by` 2. max: 250 characters|
+|push_link|string|`Optional` max: 250 characters|
+|push_image_url|string|`Optional` max: 250 characters|
+|send_to_invalid_phone_number|boolean|`Optional` Also send to phone numbers that could not be validated|
+|include_offer_link_in_sms|boolean|`Optional` Add a link to the attached offers in the SMS|
+|include_referral_link_in_sms|boolean|`Optional` Add the customer's referral link in the SMS. Ignored when the business has no active referral program|
+|offers|array|`Optional` Offers or rewards attached to the campaign|
+|offers.*.id|integer|`Required` Offer ID, or reward ID for the `redeem_*` types. Must be active and not expired|
+|offers.*.type|string|`Required` `points_multiplier`, `bonus_product`, `bonus_points`, `visits_multiplier`, `free_product`, `discount_percentage`, `discount_amount`, `redeem_free_product`, `redeem_discount_amount` or `redeem_discount_percentage`|
+
+*Body parameters: scheduling*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|delivery_date|string|`Optional` Send date and time, ISO 8601 with offset, e.g. `2027-01-15T10:00:00-05:00`. Omit to send now|
+|schedule_date|string|`Optional` Send date in the business's time zone, `YYYY-MM-DD`, today or later. Takes precedence over `delivery_date`|
+|schedule_time|string|`Required` with `schedule_date`. Send time in the business's time zone, `HH:MM`|
+|frequency|integer|For recurring campaigns: 2 - weekly or 3 - monthly (`Required` when `auto` is `true`). Campaigns using an automatic criterion (9, 10, 13, 24, 32, 54, 59, 60) run daily: send 1 or omit it|
+|expiry_date|string|`Optional` For recurring and geofenced campaigns: last day, `YYYY-MM-DD`, after today. Default `2050-12-31`|
+|expiry_time|string|`Optional` Time on `expiry_date`, `HH:MM`, UTC. Default `23:59`|
+
+*Body parameters: exclusions*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|exclude_customer_in_previous_campaign|boolean|`Optional` Exclude customers who received a regular campaign recently. Needs `exclude_customer_in_previous_campaign_past_days` or `..._past_hours` (only one). When nothing is sent, customers who received a campaign in the last 7 days are excluded|
+|exclude_customer_in_previous_campaign_past_days|integer|`Optional` 0-999999|
+|exclude_customer_in_previous_campaign_past_hours|integer|`Optional` 0-999999|
+|exclude_customer_in_previous_campaign_ids|array|`Optional` Only these regular campaigns of the business. `Required` with `..._criteria`|
+|exclude_customer_in_previous_campaign_criteria|integer|`Required` with `..._ids`. 0 - received any of them, 1 - received all of them|
+|exclude_customer_in_previous_automated_campaign|boolean|`Optional` Same as above, for recurring campaigns, with the matching `exclude_customer_in_previous_automated_campaign_past_days`, `_past_hours`, `_ids` and `_criteria` fields|
+
+*Body parameters: A/B test (regular campaigns only)*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|ab_test|object|`Optional` Send variants to a test pool first, then the winning variant to everyone else|
+|ab_test.metric|string|`Required` How the winner is chosen: `open_rate`, `click_rate`, `purchase_rate`, `reward_redemption_rate` or `offer_redemption_rate`|
+|ab_test.test_pool_percentage|number|`Required` Share of the audience in the test pool, 0-1 (e.g. `0.1`)|
+|ab_test.duration_hours|integer|`Required` Test duration before the winner is sent, 3-24|
+|ab_test.variants|array|`Required` The variants besides the campaign itself (variant A): B, C, ...|
+|ab_test.variants.*.overrides|object|`Required` Campaign fields that differ in this variant, e.g. `email_subject`, `email_body`, `sms_body`, `schedule_date` and `schedule_time`|
+
+**Targeting criteria**
+
+Each entry of `targeted_customer_criteria` has an `id` and the attributes of that criterion. Branch attributes take branch IDs from List branches. Criteria marked *automatic* are for recurring campaigns and run daily.
+
+|id|Customers who...|Attributes|
+|-----|----|----|
+|1|made a number of purchases in the last weeks|`purchase_weeks_number` (1-1000), `purchases_number` (0-999), `purchase_weeks_operator` (1 - at least, 2 - at most)|
+|3|joined but never came|none|
+|4|were targeted by previous campaigns|none|
+|5|clicked a promotion in previous campaigns|none|
+|6|spend the most|`top_spending_customers` (1-500)|
+|7|are close to redeeming points|none|
+|8|all customers|none|
+|9|have a birthday coming up (*automatic*)|`birthday_customers_criteria` (1 - all customers, 2 - customers without a tier, 3 - customers in tiers), `birthday_notification_days` (1-364, days before the birthday), `birthday_customers_types_list` (tier IDs, when criteria is 3)|
+|10|made their last purchase some days ago (*automatic*)|`last_purchase_days` (0-999), `last_purchase_days_range_operator` (1 - exactly, 2 - range), `last_purchase_days_range_end` (with range), `last_purchase_branches`|
+|11|have a postal code|`customers_postal_code` (3-20 characters)|
+|12|signed up at specific branches|`customers_branches` (branch IDs)|
+|13|made their first visit some days ago (*automatic*)|`after_first_visit_days` (0-999), `after_first_visit_branches`|
+|14|are one specific customer|`specific_customer_email_phone` (email or phone)|
+|15|bought à la carte products|`product_reward_list` (product reward IDs)|
+|16|have a points balance|`customer_points_operator` (1 - at least, 2 - at most, 3 - between), `customer_have_points` (0-99999), `customer_have_end_points` (with between)|
+|17|spent an amount in the last weeks|`spending_weeks_operator` (1 - at least, 2 - at most), `spending_weeks_number` (0-999), `spending_weeks_amount` (0-99999)|
+|18|made their first visit between two dates|`visits_start_date`, `visits_end_date` (`YYYY-MM-DD`), `visits_branches`|
+|19|are in tiers|`customer_types_list` (tier IDs)|
+|20|are in segments|`segments_list` (segment IDs)|
+|21|have a lifetime balance|`lifetime_balance_operator` (1 - at least, 2 - at most), `lifetime_balance` (0-9999)|
+|22|have tags|`customer_tags_list` (tag IDs)|
+|23|made (or did not make) a purchase in the last days|`no_purchases_flag` (1 - made, 2 - did not make), `no_purchases_days` (0-999), `no_purchases_days_range_operator`, `no_purchases_days_range_end`, `no_purchases_branches`|
+|24|earned a reward or made a redemption (*automatic*)|`earn_or_reward_option` (1 - reward, 2 - redemption), `earn_or_reward_number` (1-999)|
+|26|referred customers who signed up|`referral_status_list` (1 - pending, 2 - condition met, 3 - condition not met)|
+|31|prefer a language|`customers_languages_list` (language IDs)|
+|32|signed up without a transaction (*automatic*)|`register_no_transaction_days` (0-999)|
+|49|left (or did not leave) a product review|`product_review_operator` (1 - have, 2 - have not), `product_review_days` (0-999)|
+|50|redeemed offers|`customers_offer_days`, `customers_offer_list` (offer IDs), `customers_offer_branches`|
+|51|redeemed rewards|`customers_redemption_days`, `customers_redemption_list` (reward IDs), `customers_redemption_branches`|
+|52|have a store credit balance|`store_credit_operator` (1 - more than, 2 - less than, 3 - between), `store_credit_amount` (0-9999), `store_credit_end_amount` (with between)|
+|53|were referred between two dates|`referred_start_date`, `referred_end_date`|
+|54|have points expiring soon (*automatic*)|`pts_expire_days` (1-99)|
+|55|booked appointments between two dates|`booked_appointment_start_date`, `booked_appointment_end_date`|
+|57|booked (or did not book) specific appointments|`booking_appointment_operator` (1 - have, 2 - have not), `booking_appointment_days`, `booking_appointments_list`|
+|59|have points expiring for inactivity (*automatic*)|`pts_expire_inactive_days` (1-99)|
+|60|moved to a tier (*automatic*)|`moved_from_tiers_list`, `moved_to_tiers_list` (tier IDs, different lists)|
+|65|registered between two dates|`customers_registered_start_date`, `customers_registered_end_date`|
+|73|are in a list of customers|`specific_customer_email_phone_array` (emails or phones)|
+|74|referred a number of customers|`referred_customers_number` (0-999), `referred_customers_status_list` (1, 2, 3 as in criterion 26)|
+|79|received (or did not receive) campaign offers or rewards|`customers_campaigned_offers_redemptions_days` (0-999), `..._operator` (1 - have, 2 - have not), `..._campaign_ids`, `..._offers_list` or `..._redemptions_list` (one of them), `..._branches`|
+|83|made their last purchase some days ago|`reg_last_purchase_days`, `reg_last_purchase_days_range_operator`, `reg_last_purchase_days_range_end`, `reg_last_purchase_branches`|
+|84|are likely to churn|none|
+|88|enter or leave a geofence (makes the campaign geofenced)|`geofences` (`[{"id": <geofence ID>, "condition": "enter" or "exit"}]`)|
+|89|opted in or out of the loyalty program|`loyalty_opt_out` (0 - opted in, 1 - opted out), `loyalty_opt_last_days`, `loyalty_opt_first`, `loyalty_opt_last` (`YYYY-MM-DD`), `loyalty_opt_branches`|
+
+Criteria for purchases of specific products from a connected POS or e-commerce platform are also available (Lightspeed, Shopify, WooCommerce, BigCommerce, Magento, Ecwid, Heartland and others); contact support for their attributes.
+
+Example: SMS campaign to all customers, scheduled
+
 ```
 POST /campaigns HTTP/1.1
 Host: api.kangaroorewards.com
-Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
 Accept: application/vnd.kangaroorewards.api.v1+json;
-X-Application-Key: eyXai0XD7SLLzaOeJW...
 Content-Type: application/json
+
 {
- "name": "First visit",
- "send_by": 1,
- "sms_body": "First visit! 1000 points for you",
- "send_by_priority": "email,sms,push",
- "targeted_customer_criteria": [
-  {
-   "id": 13,
-   "days": 1
-   "branch_id": "11eaa5c938ec36cc9df9b42e99312ac8"
-   }
+  "name": "Spring rewards",
+  "idempotency_key": "spring-rewards-2027-01-15",
+  "send_by": 4,
+  "send_by_priority": "sms",
+  "auto": false,
+  "targeted_customer_criteria": [
+    {"id": 8}
   ],
+  "sms_body": "Retrorant: Hi {CUSTOMER_NAME}, spring rewards are here.",
+  "schedule_date": "2027-01-15",
+  "schedule_time": "10:00"
+}
+```
+
+Example: recurring birthday email
+
+```
+POST /campaigns HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "name": "Birthday treat",
+  "idempotency_key": "birthday-treat-v1",
+  "send_by": 3,
+  "send_by_priority": "email",
   "auto": true,
-  "email_subject": "First visit bonus",
-  "offers":[
-   {
-    "id": 1485,
-    "type": "bonus_points"
-   }
+  "frequency": 1,
+  "targeted_customer_criteria": [
+    {"id": 9, "birthday_customers_criteria": 1, "birthday_notification_days": 7}
   ],
-  "include_offer_link_in_sms": false,
-  "include_referral_link_in_sms": false,
-  "send_to_invalid_phone_number": false
+  "email_subject": "Happy birthday from Retrorant",
+  "email_body": "<p>Enjoy a free dessert this week!</p>"
 }
 ```
 
@@ -133,110 +335,662 @@ Content-Type: application/json
     + Headers
 
             Authorization: Bearer <access_token>
-            Accept: application/vnd.kangaroorewards.api.v1+json;
             X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
 
-    + Attributes (CreateCampaignData)
+    + Body
 
-+ Response 200 (application/json)
-    + Attributes
-        - data (CampaignData)
+            {
+              "name": "Spring rewards",
+              "idempotency_key": "spring-rewards-2027-01-15",
+              "send_by": 4,
+              "send_by_priority": "sms",
+              "auto": false,
+              "targeted_customer_criteria": [
+                {"id": 8}
+              ],
+              "sms_body": "Retrorant: Hi {CUSTOMER_NAME}, spring rewards are here.",
+              "schedule_date": "2027-01-15",
+              "schedule_time": "10:00"
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 111842,
+            "group_id": 1794596509,
+            "name": "Spring rewards",
+            "plain_content": "Retrorant: Hi {CUSTOMER_NAME}, spring rewards are here.",
+            "status": "scheduled",
+            "type": "regular",
+            "frequency": 0,
+            "delivery_methods": {
+              "sms": true,
+              "email": false,
+              "push": false
+            },
+            "scheduled_at": "2027-01-15T15:00:00+00:00",
+            "...": "all other campaign attributes, as in List campaigns"
+          }
+        }
 
 + Response 422 (application/json)
-    + Attributes (Error 422)
 
-+ Response 403 (application/json)
-    + Attributes (Error 403)
+        {
+          "NOTENOUGHCREDIT": [
+            "Not enough credit to start the campaign"
+          ]
+        }
+
+## Campaign [/campaigns/{id}]
+
+`{id}` is the campaign ID. An ID that does not exist or belongs to another business returns `404`.
+
++ Parameters
+    + id: 111842 (number, required) - Campaign ID
+
+### Retrieve a campaign [GET]
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|include|string|`Optional.` Comma-separated: `statistics` adds the results (for completed regular campaigns, or for recurring campaigns with `scheduled_at`); `summary` adds the targeted, reachable and unreachable customer counts (slow on large audiences)|
+|scheduled_at|string|`Optional.` With `include=statistics` on a recurring campaign: the date range of the runs to include, e.g. `between%7C2026-01-01,2026-01-31`|
+
+The `statistics` object has the same fields as Retrieve campaign group statistics.
+
+Example
+
+```
+GET /campaigns/111842?include=statistics HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 111842,
+            "group_id": 1794596509,
+            "name": "Spring rewards",
+            "status": "completed",
+            "type": "regular",
+            "...": "all other campaign attributes, as in List campaigns",
+            "statistics": {
+              "reach_summary": {
+                "targeted": 1250,
+                "email_sent": 0,
+                "sms_sent": 1180,
+                "push_sent": 0
+              },
+              "...": "see Retrieve campaign group statistics"
+            }
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Not found",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Replace a campaign [PUT]
+
+Replaces the campaign with the request body. Send the complete campaign, with the same fields and rules as Create a campaign; `PATCH` behaves the same way and is not a partial update.
+
+|Name|Type|Description|
+|-----|----|-----------|
+|mode|string|`Optional` `Edit` (default): update this campaign and queue it again. `CancelClon`: cancel this campaign and create a new one from the body (not available for geofenced campaigns)|
+
+A campaign that is being sent cannot be edited: `422` "An active and scheduled campaign cannot be edited."
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "name": "Spring rewards",
+              "idempotency_key": "spring-rewards-2027-01-15-edit-1",
+              "send_by": 4,
+              "send_by_priority": "sms",
+              "auto": false,
+              "targeted_customer_criteria": [
+                {"id": 8}
+              ],
+              "sms_body": "Retrorant: Hi {CUSTOMER_NAME}, spring rewards start Friday.",
+              "schedule_date": "2027-01-15",
+              "schedule_time": "10:00"
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 111842,
+            "name": "Spring rewards",
+            "plain_content": "Retrorant: Hi {CUSTOMER_NAME}, spring rewards start Friday.",
+            "status": "scheduled",
+            "...": "all other campaign attributes, as in List campaigns"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "campaign": [
+            "An active and scheduled campaign cannot be edited."
+          ]
+        }
+
+### Cancel a campaign [DELETE]
+
+Cancels the campaign: it stops sending and its status becomes `canceled`. Unused credits of a regular campaign are returned to the business. Drafts, scheduled campaigns and running recurring campaigns can be canceled; a campaign that is being sent or was already sent cannot (`400` "Locked").
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
 
 + Response 400 (application/json)
-    + Attributes (Error 400)
 
-# Data Structures
+        {
+          "error": {
+            "message": "Locked",
+            "description": "This campaign can not be canceled.",
+            "status_code": 400,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
 
-## CampaignData (object)
+## Campaign Analysis Reports [/campaigns/{id}/analysis-reports{?page,per_page}]
 
-+ id: 11 (number)
-+ subject: `campagin subject` (string)
-+ html_content: `email html content` (string)
-+ push_title: `push title`(string)
-+ push_text: `push text` (string)
-+ push_link: `push link` (string)
-+ push_image `http://www.kangaroorewards.com/photo/...` (string)
-+ offers (array)
-   + (object)
-        + id: 552 (number)
-        + points: 0 (number)
-        + expires_at: `2017-04-01T03:59:59+0000` (string)
-        + discount_value: 0 (number)
-        + multip_factor: 2 (number)
-        + real_value: 0 (number)
-        + type_id: 8 (number) - The offer type ID
-        + type: `points_multiplier` (string)
-        + title: `Multiply your points` (string)
-        + description: `Come on Monday and Multiply your points` (string)
-        + images (array)
-            + (object)
-            + original: `https://www.kangaroorewards.com/photos/image.png` (string)
-            + large: `https://www.kangaroorewards.com/photos/image1.png` (string)
-            + medium: `https://www.kangaroorewards.com/photos/image2.png` (string)
-            + thumbnail: `https://www.kangaroorewards.com/photos/image3.png` (string)
-            + default: true (boolean)
-+ business (array)
-   + (object)
-        + id: 11ebeeido3d94k (string)
-        + name: `XX` (string)
-        + loyalty_type: `per_spend` (string)
-        + conglomerate: false (boolean)
-        + white_label: false (boolean)
+AI-generated analysis reports of a campaign's results. Available when AI campaign analysis is enabled for the business, for regular campaigns completed more than 5 days ago. The first request for such a campaign creates the report, so it can take longer. Only business admins and business clerks can use this endpoint.
 
-## CreateCampaignData (object)
++ Parameters
+    + id: 111842 (number, required) - Campaign ID
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Reports per page. Default 15; maximum 100
 
-+ name: "Birthday Campaign" (string)
-+ send_by: 1 (number) 1 - send by email and SMS, 2 - send by push, 3 - send by email, 4 - send by SMS
-+ send_by_priority: (string) - Required if send by email and SMS - (`email,sms,push`, `email,push,sms`,`sms,email,push`, `sms,push,email`, `push,email,sms`, `push,sms,email`)
-+ targeted_customer_criteria: (array) `Required`
-+ auto: true (boolean)
-+ exclude_dormants: true (boolean) `Optional` Default true if exclude Dormant Customers
-+ exclude_customer_in_previous_campaign_past_days: 7 (number) `Optional` Exclude customers reached in previous campaigns in the last X days
-+ exclude_customer_in_previous_campaign_past_hours: 10 (number) `Optional` Exclude customers reached in previous campaigns in the last X hours
-+ exclude_customer_in_previous_automated_campaign_past_days: 7 (number) `Optional` Exclude customers reached in automated campaigns in the last X days
-+ exclude_customer_in_previous_automated_campaign_past_hours: 10 (number) `Optional` Exclude customers reached in automated campaigns in the last X hours
-+ exclude_customer_in_previous_campaign: false (boolean) `Optional` Default false. Exclude customers reached in previous campaigns
-+ email_subject: `email subject` (string)
-+ email_body: `email html content` (string)
-+ sms_body: `sms content` (string)
-+ push_title: `push title` (string)
-+ push_text: `push text` (string)
-+ push_link: `push link` (string)
-+ delivery_date: `2000-07-01T00:00:00+00:00` (string) `Optional` ISO 8601 date.
-+ expiry_date: `2000-08-01T00:00:00+00:00` (string) `Optional` ISO 8601 date.
-+ send_to_invalid_phone_number: false (boolean) Required if send_by is 1 or 4
-+ include_offer_link_in_sms: false (boolean) Required if send_by is 1 or 4
-+ include_referral_link_in_sms: false (boolean) Required if send_by is 1 or 4
-+ offers (array)
-    + (object)
-        + id: 123 (number) - Offer ID
-        + type: (string)
-+ targeted_customer_criteria (array)
-    + (object)
-        + id: 9 (number) 9 - birthday campaign, 13 - first visit
-        + days: 10 (number)
+### List campaign analysis reports [GET]
 
+Each report has an `id`, an `analysis_url` (a temporary link to the report) and `created_at`. When AI analysis is not enabled for the business, `data` is empty. The list uses simple pagination: follow `links.next` until it is `null`.
 
-## Error 403 (object)
++ Request
+    + Headers
 
-+ message: `This action is unauthorized.` (string)
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
 
-## Error 400 (object)
++ Response 200 (application/json)
 
-+ error (object)
-    - status_code: 400 (number)
-    - message: `Bad Request` (string)
-    - description: `Birthday campaign cannot combine with other criteria.` (string)
+        {
+          "data": [
+            {
+              "id": 12,
+              "analysis_url": "https://storage.googleapis.com/...signed-url...",
+              "created_at": "2026-11-20T14:05:12+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/campaigns/111842/analysis-reports?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/campaigns/111842/analysis-reports?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/campaigns/111842/analysis-reports",
+            "per_page": 15,
+            "to": 1
+          }
+        }
 
-## Error 422 (object)
++ Response 403 (application/json)
 
-+ name (array)
-    + `The name is required.` (string)
-+ send_by (array)
-    + `The send by is required.` (string)
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Geofenced Campaigns [/campaigns/geofenced{?page,per_page,status,created_at}]
+
+### List geofenced campaigns [GET]
+
+Returns the business's geofenced campaigns that are linked to an active geofence. A campaign linked to several geofences appears once per geofence.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of campaigns per page. Default value 50|
+|status|string|`Optional.` Only the `in` operator, e.g. `in%7Cactive,scheduled`|
+|created_at|string|`Optional.` Only the `between` operator, e.g. `between%7C2026-01-01T00:00:00+00:00,2026-01-31T23:59:59+00:00`|
+
+The response has the same format as List campaigns, with `type` `geofenced`.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 111790,
+              "group_id": 1794500000,
+              "name": "Welcome nearby",
+              "push_title": "You're close to Retrorant!",
+              "push_body": "Stop by today for double points.",
+              "status": "active",
+              "type": "geofenced",
+              "...": "all other campaign attributes, as in List campaigns"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/campaigns/geofenced?page=1",
+            "last": "https://api.kangaroorewards.com/campaigns/geofenced?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/campaigns/geofenced",
+            "per_page": 50,
+            "to": 1,
+            "total": 1
+          }
+        }
+
++ Response 400 (application/json)
+
+        {
+          "error": {
+            "message": "Bad Request",
+            "description": "Operator 'eq' is not allowed for filter 'status'. Only 'in' is accepted.",
+            "status_code": 400,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Recurring Campaign Groups [/campaigns/groups{?page,per_page,status,created_at}]
+
+### List recurring campaigns [GET]
+
+Returns the business's recurring campaigns, one item per campaign: the latest run of each `group_id`. Use `group_id` with the group customers and group statistics endpoints. `status` (`in`) and `created_at` (`between`) filters work as in List geofenced campaigns.
+
++ Parameters
+    + page: 1 (number, optional) - Page to return
+    + per_page: 50 (number, optional) - Campaigns per page. Default 50
+    + status (string, optional) - e.g. `in|active,canceled`
+    + created_at (string, optional) - e.g. `between|2026-01-01T00:00:00+00:00,2026-01-31T23:59:59+00:00`
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 111835,
+              "group_id": 1700222650,
+              "name": "Birthday treat",
+              "status": "active",
+              "type": "recurring",
+              "frequency": 1,
+              "...": "all other campaign attributes, as in List campaigns"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/campaigns/groups?page=1",
+            "last": "https://api.kangaroorewards.com/campaigns/groups?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/campaigns/groups",
+            "per_page": 50,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+## Campaign Group Customers [/campaigns/groups/{id}/customers{?start_date,end_date,sort,filters,page,per_page}]
+
+### List campaign group customers [GET]
+
+Returns the messages sent by a recurring campaign's runs in a date range, one item per message (a customer can appear several times). `{id}` is the `group_id`.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|start_date|string|`Required.` First day, format `eq%7CYYYY-MM-DDTHH:MM:SS+00:00`|
+|end_date|string|`Required.` Last day, same format|
+|filters|array|`Optional.` Search: `filters[0][type]=condition`, `filters[0][field]` (`first_name`, `last_name`, `email`, `phone`), `filters[0][operator]` (`eq`, `contains`, `starts_with`, `ends_with`), `filters[0][value]`|
+|sort|object|`Optional.` `sort[field]` (`email`, `phone`, `first_name`, `last_name`, `opened`, `clicked`, `delivery_channel`) and `sort[direction]` (`asc`, `desc`)|
+|page|integer|`Optional.` Default value page=1|
+|per_page|integer|`Optional.` Default value 50|
+
++ Parameters
+    + id: 1700222650 (number, required) - Campaign `group_id`
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "customer": {
+                "id": "11ee5a0d8c2f4b6a9e3c0242ac120002",
+                "username": "julie.t",
+                "first": "Julie",
+                "last": "Tremblay",
+                "phone": "5145550123",
+                "email": "julie@example.com",
+                "sent_to": "julie@example.com"
+              },
+              "stats": {
+                "processed": true,
+                "dropped": false,
+                "delivered": true,
+                "deferred": false,
+                "opened": true,
+                "clicked": false,
+                "spam": false
+              },
+              "delivery_channel": "email",
+              "subscription": {
+                "sms_unsubscribed": false,
+                "email_unsubscribed": false
+              },
+              "created_at": "2026-07-12T08:00:04+00:00",
+              "updated_at": "2026-07-12T08:02:11+00:00",
+              "sent_at": "2026-07-12T08:00:09+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/campaigns/groups/1700222650/customers?page=1",
+            "last": "https://api.kangaroorewards.com/campaigns/groups/1700222650/customers?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/campaigns/groups/1700222650/customers",
+            "per_page": 50,
+            "to": 1,
+            "total": 1
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Not found",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Campaign Group Statistics [/campaigns/groups/{id}/stats{?start_date,end_date}]
+
+### Retrieve campaign group statistics [GET]
+
+Returns the combined results of a recurring campaign's completed runs between two dates. `{id}` is the `group_id`; `start_date` and `end_date` are required, in the same `eq|...` format as List campaign group customers. Money amounts are in the business's currency.
+
++ Parameters
+    + id: 1700222650 (number, required) - Campaign `group_id`
+    + start_date: `eq|2026-01-01T00:00:00+00:00` (string, required) - First day
+    + end_date: `eq|2026-12-31T00:00:00+00:00` (string, required) - Last day
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "reach_summary": {
+              "targeted": 420,
+              "email_sent": 398,
+              "sms_sent": 0,
+              "push_sent": 0
+            },
+            "engagement_summary": {
+              "engagement_rate": 31.2,
+              "email_opens": 131,
+              "email_clicks": 22,
+              "sms_clicks": 0,
+              "push_clicks": 0,
+              "push_opens": 0
+            },
+            "unsubscribed": {
+              "total_unsubscribed": 3,
+              "email_unsubscribed": 3,
+              "sms_unsubscribed": 0
+            },
+            "delivery_stats": {
+              "email_delivered": 395,
+              "email_failed": 3,
+              "sms_delivered": 0,
+              "sms_failed": 0,
+              "push_failed": 0,
+              "total_delivered": 395,
+              "total_failed": 3
+            },
+            "conversion_stats": {
+              "total_visits": 58,
+              "total_unique_visits": 51,
+              "total_purchase_amount": 2140,
+              "total_coupon_redeemed": 17,
+              "total_revenue_via_opened_emails": 1320,
+              "total_revenue_amount": 2140,
+              "overall_revenue_percentage": 4.6
+            },
+            "currency_symbol": "$",
+            "purchases_amount": "2,140.00",
+            "overall_purchases": "4.60",
+            "revenue_from_email_opens": "1,320.00",
+            "total_coupons_redeemed": "17",
+            "unique_customer_visits": "51",
+            "total_customer_visits": "58"
+          }
+        }
+
+## Campaign Audience [/campaigns/audience{?include}]
+
+### Preview a campaign audience [POST]
+
+Calculates who a campaign would reach, without creating or sending anything: how many customers match the criteria, how many can be reached on each channel, why the others cannot, and the estimated credits. Send the same targeting fields as Create a campaign: `send_by`, `send_by_priority`, `auto`, `targeted_customer_criteria` (all `Required`), and optionally `apply_and_criteria`, `exclude_dormants`, the exclusion fields and `ab_test`.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|include|string|`Optional.` Comma-separated: `reachable`, `unreachable`, `targeted` add lists of those customers (up to 200 each)|
+
+**Summary fields**
+
+|Name|Description|
+|-----|----|
+|total_targeted|Customers matching the criteria|
+|total_reachable, total_reachable_email, total_reachable_phone, total_reachable_push|Customers who will receive the campaign, in total and per channel|
+|total_allow_push_android, total_allow_push_ios, total_allow_push_web|Reachable by push, per platform|
+|total_unreachable|Customers who will not receive it|
+|fake_emails, fake_phone_numbers, blacklist_emails, blacklist_phone_numbers, invalid_phone_numbers, landline_phone_numbers|Unreachable because of their contact details|
+|do_not_allow_email, do_not_allow_text, do_not_allow_push|Unreachable because they did not consent to that channel|
+|no_answer|Have not answered the SMS consent request|
+|not_in_selected_criteria|Do not match the channel or criteria|
+|not_enough_credit, not_enough_credit_email_count, not_enough_credit_sms_count, not_enough_credit_push_count|Not enough marketing credits, and how many customers are affected per channel|
+|sms_segments|SMS segments per message|
+|total_excluded_reg, total_excluded_auto|Excluded because they received a recent regular or recurring campaign|
+|estimated_credit_deduction|Estimated credits used per channel: `email`, `sms`, `push`|
+
+`recommended_ab_testing_settings` suggests a test pool size and duration. With `ab_test`, `ab_test_summary` shows how many customers each variant would reach.
+
+Example
+
+```
+POST /campaigns/audience?include=reachable HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "send_by": 4,
+  "send_by_priority": "sms",
+  "auto": false,
+  "targeted_customer_criteria": [
+    {"id": 16, "customer_points_operator": 1, "customer_have_points": 500}
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "send_by": 4,
+              "send_by_priority": "sms",
+              "auto": false,
+              "targeted_customer_criteria": [
+                {"id": 16, "customer_points_operator": 1, "customer_have_points": 500}
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "summary": {
+              "total_targeted": 58,
+              "total_reachable": 41,
+              "total_reachable_email": 0,
+              "total_reachable_phone": 41,
+              "total_reachable_push": 0,
+              "total_allow_push_android": 0,
+              "total_allow_push_ios": 0,
+              "total_allow_push_web": 0,
+              "total_unreachable": 17,
+              "fake_emails": 0,
+              "fake_phone_numbers": 0,
+              "blacklist_emails": 0,
+              "blacklist_phone_numbers": 1,
+              "invalid_phone_numbers": 2,
+              "landline_phone_numbers": 0,
+              "do_not_allow_email": 0,
+              "do_not_allow_text": 7,
+              "do_not_allow_push": 0,
+              "no_answer": 7,
+              "not_in_selected_criteria": 0,
+              "not_enough_credit": false,
+              "not_enough_credit_email_count": 0,
+              "not_enough_credit_sms_count": 0,
+              "not_enough_credit_push_count": 0,
+              "sms_segments": 1,
+              "single_opt_in_sms": 0,
+              "allow_sms_spending": 0,
+              "total_excluded_reg": 0,
+              "total_excluded_auto": 0,
+              "estimated_credit_deduction": {
+                "email": 0,
+                "sms": 41,
+                "push": 0
+              }
+            },
+            "recommended_ab_testing_settings": {
+              "test_pool_percentage": 0.25,
+              "duration_hours": 5
+            },
+            "reachable_customers": [
+              {
+                "first_name": "Julie",
+                "last_name": "Tremblay",
+                "email": "julie@example.com",
+                "phone": "5145550123",
+                "allow_sms": true,
+                "allow_email": true,
+                "allow_push": false
+              }
+            ]
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "NOTENOUGHCREDIT": [
+            "Not enough credit to start the campaign"
+          ]
+        }
