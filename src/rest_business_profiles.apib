@@ -1,0 +1,291 @@
+# Group Business Profile
+
+The business profile holds the business's public identity: its name and description, its logos and cover image, and its brand colors used in the White Label app, widgets and emails. Each business has one profile.
+
+> **NOTE:** Business profile endpoints require an access token with the `admin` scope, and the employee must be a **business admin**.
+
+## Business Profile [/business-profiles{?include}]
+
+### Retrieve the business profile [GET]
+
+Returns the business's profile.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|include|string|`Optional.` Comma-separated: `business` adds the business under `included.business`, `defaultBranch` adds the default branch under `included.default_branch` (same attributes as Retrieve a branch), `widgets` adds the sign-up and redemption widget URLs and embed codes|
+
+**Business profile attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Business profile ID. Use it to update the profile|
+|about_us_app|string|"About us" text set by Kangaroo Rewards for the app. The business description you update is `included.business.about`|
+|about_us_app_link|string|FAQ link shown in the app|
+|about_link|string|Not populated. The business's "About" link is returned in `included.business.about_link`|
+|colors|object|Brand colors in `#RRGGBB`. `main_brand_color`, `color_buttons` and `color_buttons_redeem` are the ones you can update; the others are set by Kangaroo Rewards|
+|sign_up_link_qrcode_image|string|URL of the QR code image that opens the business's sign-up page|
+|signup_redirect_url|string|URL customers are sent to after signing up|
+|widgets|object|With `include=widgets`: `signup_page_url`, `signup_widget_embed`, `redemption_widget_frame_src`, `redemption_widget_embed`|
+|included|object|With `include=business` and/or `include=defaultBranch`: `business` and `default_branch`|
+
+Example
+
+```
+GET /business-profiles?include=business HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 91,
+            "about_us_app": null,
+            "about_us_app_link": "https://www.retrorant.com/faq",
+            "about_link": null,
+            "colors": {
+              "color_slide_h1": null,
+              "color_slide_h2": null,
+              "color_slide_h3": null,
+              "color_slide_bg": null,
+              "color_titles": null,
+              "color_text": null,
+              "color_buttons": "#1E88E5",
+              "color_buttons_redeem": "#43A047",
+              "color_keypad_phone": null,
+              "color_keypad_employee": null,
+              "color_keypad_user": null,
+              "color_keypad_redeem": null,
+              "mobile_background_color": null,
+              "mobile_color_buttons": null,
+              "mobile_color_button_text": null,
+              "mobile_color_text": null,
+              "mobile_color_titles": null,
+              "mobile_color_toolbar_bg": null,
+              "mobile_color_toolbar_icons": null,
+              "mobile_color_toolbar_text": null,
+              "mobile_color_tab_bg": null,
+              "mobile_color_tab_indicator": null,
+              "mobile_color_tab_text": null,
+              "mobile_color_inactive_inputs": null,
+              "mobile_color_active_inputs": null,
+              "mobile_color_cards": null,
+              "mobile_color_rewards_fill": null,
+              "mobile_color_drawer_bg": null,
+              "brand_color_100": null,
+              "brand_color_200": null,
+              "brand_color_300": null,
+              "brand_color_400": null,
+              "main_brand_color": "#D32F2F"
+            },
+            "sign_up_link_qrcode_image": "https://www.kangaroorewards.com/photos/business/493/qrcode/sign_up_qrcode/11ed2456d9bffaa7a30fe2865c66d9cc.png",
+            "signup_redirect_url": null,
+            "included": {
+              "business": {
+                "id": "11ed2456d9bffaa7a30fe2865c66d9cc",
+                "name": "Retrorant",
+                "loyalty_type": "per_spend",
+                "conglomerate": false,
+                "white_label": true,
+                "about": "Retro diner serving breakfast all day since 1998.",
+                "about_link": "https://www.retrorant.com/about",
+                "logo": {
+                  "large": "https://www.kangaroorewards.com/photos/business/493/business/large/1736191724_677c2eecbb3d5.png",
+                  "medium": "https://www.kangaroorewards.com/photos/business/493/business/medium/1736191724_677c2eecbb3d5.png",
+                  "thumbnail": "https://www.kangaroorewards.com/photos/business/493/business/thumbnail/1736191724_677c2eecbb3d5.png"
+                },
+                "logo_transparent_background": {
+                  "large": null,
+                  "medium": null,
+                  "thumbnail": null
+                },
+                "cover_photo": {
+                  "large": null,
+                  "medium": null,
+                  "thumbnail": null
+                },
+                "category": {
+                  "id": 1,
+                  "name": "Cafes & Restaurants",
+                  "icon": "https://www.kangaroorewards.com/images/menu/submenu_icons/1.png",
+                  "code": "FRONTEND_BUS_CAT_RESTAURANT"
+                },
+                "settings": {
+                  "currency": "CAD",
+                  "time_zone": "America/Toronto"
+                },
+                "distance": null
+              }
+            }
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Business Profile Update [/business-profiles/{id}]
+
++ Parameters
+    + id: 91 (number, required) - Business profile ID, from Retrieve the business profile
+
+### Update the business profile [PATCH]
+
+Updates only the fields you send. The response is the updated profile, as in Retrieve the business profile; `include` works the same way.
+
+> **NOTE:** Logo and cover image URLs must be hosted on Kangaroo Rewards; images hosted anywhere else are rejected. They are applied to the business's default branch.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|name|string|`Optional` Business name. 1-50 characters|
+|about|string|`Optional` Business description. max: 1000 characters. Send an empty string to clear it|
+|about_link|string|`Optional` URL of the business's "About" page. max: 400 characters|
+|logo_images|object|`Optional` Logo image URLs: `original`, `large`, `medium` and `thumbnail`, all required when `logo_images` is sent|
+|logo_images_transparent|object|`Optional` Logo with a transparent background: `original`, `large`, `medium` and `thumbnail`|
+|cover_images|object|`Optional` Cover image URLs: `original`, `large`, `medium` and `thumbnail`|
+|colors|object|`Optional` Brand colors|
+|colors.main_brand_color|string|`Optional` Main brand color, `#RRGGBB`|
+|colors.color_buttons|string|`Optional` Button color, `#RRGGBB`|
+|colors.color_buttons_redeem|string|`Optional` Redeem button color, `#RRGGBB`|
+
+Example
+
+```
+PATCH /business-profiles/91 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "about": "Retro diner serving breakfast all day since 1998.",
+  "about_link": "https://www.retrorant.com/about",
+  "colors": {
+    "main_brand_color": "#D32F2F",
+    "color_buttons": "#1E88E5",
+    "color_buttons_redeem": "#43A047"
+  }
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "about": "Retro diner serving breakfast all day since 1998.",
+              "about_link": "https://www.retrorant.com/about",
+              "colors": {
+                "main_brand_color": "#D32F2F",
+                "color_buttons": "#1E88E5",
+                "color_buttons_redeem": "#43A047"
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 91,
+            "about_us_app": null,
+            "about_us_app_link": "https://www.retrorant.com/faq",
+            "about_link": null,
+            "colors": {
+              "color_buttons": "#1E88E5",
+              "color_buttons_redeem": "#43A047",
+              "main_brand_color": "#D32F2F",
+              "...": "all other colors, as in Retrieve the business profile"
+            },
+            "sign_up_link_qrcode_image": "https://www.kangaroorewards.com/photos/business/493/qrcode/sign_up_qrcode/11ed2456d9bffaa7a30fe2865c66d9cc.png",
+            "signup_redirect_url": null
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Resource not found",
+            "description": "Resource not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "colors.main_brand_color": [
+            "The colors.main brand color format is invalid."
+          ]
+        }
+
+## Branch QR Codes [/business-profiles/generate-branch-qr-code]
+
+### Generate branch QR codes [POST]
+
+Generates a QR code image for every active branch and packages them into one ZIP file, named with today's date. The response gives the path of the ZIP file; prefix it with `https://www.kangaroorewards.com` to download it. Calling it again on the same day replaces that day's file.
+
+Example
+
+```
+POST /business-profiles/generate-branch-qr-code HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "status": "OK",
+          "link_to_download": "/photos/business/493/qrcode/branches/2026-12-02.zip"
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
