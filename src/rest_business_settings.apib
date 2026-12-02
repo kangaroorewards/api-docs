@@ -1,0 +1,574 @@
+# Group Business Settings
+
+Business settings control how customers earn and redeem points, which fields customers fill in when they sign up, how customer messages are sent, and which extra columns transaction imports accept.
+
+> **NOTE:** Business settings endpoints require an access token with the `admin` scope, and the employee must be a **business admin**.
+
+## Business Settings [/business-settings{?include}]
+
+### Retrieve business settings [GET]
+
+Returns the business settings, grouped in sections. `earning_redeeming` and the business profile (`business`, `about_us_app`, `about_us_app_link`, `about_link` and `colors`, as in Retrieve the business profile) are always returned; add other sections with `include`.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|include|string|`Optional.` Comma-separated sections to add: `import_transaction_fields`, `crm_fields`, `engagement_marketing`|
+
+**Sections**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|earning_redeeming|object|Earning and redeeming rules. Same fields as Update earning and redeeming settings. `store_credit`, `check_in`, `inactive_points_expiry` and `rolling_points_expiry` are only returned when that feature is enabled for the business|
+|import_transaction_fields|array|With `include=import_transaction_fields`: the 9 extra transaction import columns (`field`, `text`, `is_hidden`)|
+|crm_fields|array|With `include=crm_fields`: the customer sign-up fields (`field`, `title`, `is_hidden`, `is_required`, `order`, plus `languages` for custom fields and `link` for `terms_condition`). Empty when the CRM is not enabled for the business|
+|engagement_marketing|object|With `include=engagement_marketing`: same fields as Update engagement marketing settings|
+
+Example
+
+```
+GET /business-settings?include=engagement_marketing HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "earning_redeeming": {
+              "earn": {
+                "points": "1.00",
+                "amount": 1
+              },
+              "round_up_points": false,
+              "welcome_points": 10,
+              "use_earning_tiers": false,
+              "earning_tiers": [],
+              "use_custom_points_labels": false,
+              "label_languages": [],
+              "purchases": {
+                "reward_method": 1,
+                "purchase_amount": 0,
+                "avg_purchase_amount": 0,
+                "use_peak_hours": false,
+                "peak_period": null,
+                "points_delay_days": 0,
+                "show_transaction_id": false,
+                "use_atm_formatting": false,
+                "enable_quick_claim": false,
+                "claim_points_cooldown_minutes": 0,
+                "claim_points_aggregation": {
+                  "enabled": false,
+                  "limit": null
+                },
+                "tax": {
+                  "enabled": true,
+                  "rate_percentage": "14.975"
+                },
+                "import_rewards": {
+                  "override_earning_rule": true,
+                  "extra_points_product_reward_id": null
+                }
+              },
+              "sharing": {
+                "enabled": false,
+                "points": 0
+              },
+              "pay_with_points": {
+                "enabled": true,
+                "default_enabled": false,
+                "apply_to_all_platforms": true,
+                "min_purchase_amount": 0,
+                "min_points_redeemable": 0,
+                "max_redemption_percentage": 0,
+                "min_points_exchange_increment": 0,
+                "default_redemption_amount": 1,
+                "default_redemption_ratio": 100,
+                "pos_redemption_amount": 1,
+                "pos_redemption_ratio": 100,
+                "ecommerce_redemption_amount": 1,
+                "ecommerce_redemption_ratio": 100
+              },
+              "pay_with_credits": {
+                "enabled": false,
+                "min_amount_redeemable": 0,
+                "max_redemption_percentage": 0
+              }
+            },
+            "engagement_marketing": {
+              "double_opt_in": false,
+              "export_list_ignore_consent": false,
+              "marketing_sender_email": null,
+              "transactional_sender_email": null,
+              "notification_priority": 1,
+              "notify_tier_change": false,
+              "notify_draw_winner": true
+            },
+            "business": {
+              "id": "11ed2456d9bffaa7a30fe2865c66d9cc",
+              "name": "Retrorant",
+              "...": "business attributes, as in Retrieve the business profile"
+            },
+            "about_us_app": null,
+            "about_us_app_link": null,
+            "about_link": null,
+            "colors": {
+              "color_buttons": "#1E88E5",
+              "color_buttons_redeem": "#43A047",
+              "...": "all colors, as in Retrieve the business profile"
+            }
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Earning and Redeeming [/business-settings/earning-redeeming]
+
+### Update earning and redeeming settings [PATCH]
+
+Updates the earning and redeeming rules. Every top-level field is optional: send only the ones you want to change. Inside a block you send (`earn`, `purchases`, `check_in`, ...), the fields marked `Required` must be present. The response contains the full `earning_redeeming` section.
+
+> **NOTE:** `store_credit`, `check_in`, `inactive_points_expiry` and `rolling_points_expiry` can only be sent when that feature is enabled for the business; otherwise the request is rejected with `422`.
+
+*Body parameters: earning*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|earn|object|`Optional` Base earning rule: customers earn `earn.points` points for every `earn.amount` spent|
+|earn.points|number|`Required` Points earned. Up to 2 decimals|
+|earn.amount|integer|`Required` Amount spent, minimum 1|
+|round_up_points|boolean|`Optional` Round earned points up to the next whole point|
+|welcome_points|integer|`Optional` Points given when a customer joins|
+|use_earning_tiers|boolean|`Optional` Use a different earning rule per tier|
+|earning_tiers|array|`Required` when `use_earning_tiers` is `true`. One entry per enabled tier|
+|earning_tiers.*.tier_id|integer|`Required` Tier ID|
+|earning_tiers.*.points|number|`Required` Points earned for that tier. Up to 2 decimals|
+|earning_tiers.*.spend_amount|number|`Required` Amount spent for that tier. Up to 2 decimals, minimum 0.01|
+|label_languages|array|`Optional` Custom name for "points" per language. English (language 1) must be included|
+|label_languages.*.language_id|integer|`Required` Language ID|
+|label_languages.*.points_singular|string|`Required` e.g. `star`. max: 50 characters|
+|label_languages.*.points_plural|string|`Required` e.g. `stars`. max: 50 characters|
+|label_languages.*.points_singular_abbreviation|string|`Required` max: 3 characters|
+|label_languages.*.points_plural_abbreviation|string|`Required` max: 3 characters|
+
+*Body parameters: purchases*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|purchases|object|`Optional` How purchases are rewarded|
+|purchases.reward_method|integer|`Required` 1 - based on the exact purchase amount, 2 - based on an average purchase amount|
+|purchases.purchase_amount|integer|`Required` when `reward_method` is 1|
+|purchases.avg_purchase_amount|integer|`Required` when `reward_method` is 2|
+|purchases.claim_points_cooldown_minutes|integer|`Required` when `reward_method` is 2; not allowed with method 1. Minutes a customer must wait between two claims|
+|purchases.use_peak_hours|boolean|`Optional` Limit rewards to a peak period|
+|purchases.peak_period|object|`Required` when `use_peak_hours` is `true`|
+|purchases.peak_period.days|array|`Required` Days of the week, 0 (Sunday) to 6 (Saturday)|
+|purchases.peak_period.time_from|string|`Optional` Start time, `HH:MM`|
+|purchases.peak_period.time_to|string|`Required` with `time_from`. End time, `HH:MM`, after `time_from`|
+|purchases.points_delay_days|integer|`Optional` Points are given this many days after the purchase. 0 gives them right away|
+|purchases.show_transaction_id|boolean|`Optional` Show the transaction ID on transactions in the Merchant App (customer and clerk views)|
+|purchases.use_atm_formatting|boolean|`Optional` ATM-style amount entry in the Merchant App|
+|purchases.enable_quick_claim|boolean|`Optional` Enable quick claim. Not allowed together with claim points aggregation|
+|purchases.claim_points_aggregation|object|`Optional` Combine several claims into one|
+|purchases.claim_points_aggregation.enabled|boolean|`Required`|
+|purchases.claim_points_aggregation.limit|integer|`Required` when enabled. Number of claims to combine, minimum 2|
+|purchases.tax|object|`Required` with `purchases`. Exclude tax from the amount used to calculate points|
+|purchases.tax.enabled|boolean|`Required` Only allowed with `reward_method` 1|
+|purchases.tax.rate_percentage|number|`Required` when enabled. Tax rate, e.g. `14.975`. 0.001-100, up to 3 decimals|
+|purchases.import_rewards|object|`Required` with `purchases`. Rules for imported transactions|
+|purchases.import_rewards.override_earning_rule|boolean|`Required` When `true`, imported transactions use their own points|
+|purchases.import_rewards.extra_points_product_reward_id|integer|`Required` when `override_earning_rule` is `false`, and not allowed when it is `true`. ID of a product reward of the business|
+
+*Body parameters: store credit, check-in, sharing and expiry*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|store_credit|object|`Optional` Store credit earning, when enabled for the business|
+|store_credit.spend_percentage|number|`Required` Percentage of the amount spent given as store credit, 0-100|
+|store_credit.use_store_credit_tiers|boolean|`Optional` Use a different percentage per tier|
+|store_credit.store_credit_tiers|array|`Required` when `use_store_credit_tiers` is `true`. One entry per enabled tier: `tier_id`, `spend_percentage`|
+|check_in|object|`Optional` Points for checking in, when enabled for the business|
+|check_in.enabled|boolean|`Required`|
+|check_in.type|integer|`Required` when enabled. 1 - same points for the whole business, 2 - points per branch|
+|check_in.points|integer|`Required` when `type` is 1|
+|check_in.branches|array|`Required` when `type` is 2. Every active branch of the business, once: `branch_id` (branch ID) and `points`|
+|check_in.frequency|object|`Required` when enabled. How often a customer can check in|
+|check_in.frequency.value|integer|`Required` Minimum 1|
+|check_in.frequency.unit|integer|`Required` 1 - second, 2 - minute, 3 - hour, 4 - day, 5 - month, 6 - year|
+|sharing|object|`Optional` Points for sharing on social media|
+|sharing.enabled|boolean|`Required`|
+|sharing.points|integer|`Required` when enabled. Minimum 1|
+|inactive_points_expiry|object|`Optional` Expire the points of inactive customers, when enabled for the business|
+|inactive_points_expiry.enabled|boolean|`Required`|
+|inactive_points_expiry.period|object|`Required` when enabled: `value` (minimum 1) and `unit` (`days`, `months` or `years`)|
+|rolling_points_expiry|object|`Optional` Expire points a fixed time after they are earned, when enabled for the business|
+|rolling_points_expiry.enabled|boolean|`Required`|
+|rolling_points_expiry.period|object|`Required` when enabled: `value` (1-12) and `unit` (`months`)|
+
+*Body parameters: redeeming*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|pay_with_points|object|`Optional` Let customers pay part of a purchase with points|
+|pay_with_points.enabled|boolean|`Required`|
+|pay_with_points.default_enabled|boolean|`Optional` Turn pay with points on by default at checkout|
+|pay_with_points.min_purchase_amount|integer|`Required` when enabled. Minimum purchase amount|
+|pay_with_points.min_points_redeemable|integer|`Optional` Minimum points per redemption|
+|pay_with_points.max_redemption_percentage|integer|`Optional` Maximum share of the purchase paid with points, 0-100|
+|pay_with_points.min_points_exchange_increment|integer|`Optional` Points must be redeemed in multiples of this value|
+|pay_with_points.default_redemption_ratio|integer|`Optional` Points worth `default_redemption_amount`, e.g. 100 points|
+|pay_with_points.default_redemption_amount|integer|`Optional` Amount those points are worth, e.g. 1|
+|pay_with_points.apply_to_all_platforms|boolean|`Optional` Use the default ratio everywhere. When `false`, the POS and e-commerce values below apply|
+|pay_with_points.pos_redemption_ratio|integer|`Optional` Points worth `pos_redemption_amount` at the POS|
+|pay_with_points.pos_redemption_amount|integer|`Optional`|
+|pay_with_points.ecommerce_redemption_ratio|integer|`Optional` Points worth `ecommerce_redemption_amount` online|
+|pay_with_points.ecommerce_redemption_amount|integer|`Optional`|
+|pay_with_credits|object|`Optional` Let customers pay with store credit|
+|pay_with_credits.enabled|boolean|`Required`|
+|pay_with_credits.min_amount_redeemable|integer|`Optional` Minimum credit per redemption|
+|pay_with_credits.max_redemption_percentage|integer|`Optional` Maximum share of the purchase paid with credit, 0-100|
+
+Example
+
+```
+PATCH /business-settings/earning-redeeming HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "earn": {
+    "points": 2,
+    "amount": 1
+  },
+  "welcome_points": 50,
+  "sharing": {
+    "enabled": true,
+    "points": 10
+  }
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "earn": {
+                "points": 2,
+                "amount": 1
+              },
+              "welcome_points": 50,
+              "sharing": {
+                "enabled": true,
+                "points": 10
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "earning_redeeming": {
+              "earn": {
+                "points": "2.00",
+                "amount": 1
+              },
+              "round_up_points": false,
+              "welcome_points": 50,
+              "sharing": {
+                "enabled": true,
+                "points": 10
+              },
+              "...": "all other earning and redeeming fields, as in Retrieve business settings"
+            }
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "purchases.claim_points_cooldown_minutes": [
+            "Claim points cooldown must be set when reward method is set to 2 (average amount)."
+          ]
+        }
+
+## Engagement Marketing [/business-settings/engagement-marketing]
+
+### Update engagement marketing settings [PATCH]
+
+Updates how customer messages are sent. Send at least one field. The response contains the full `engagement_marketing` section.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|double_opt_in|boolean|`Optional` Ask customers to confirm their SMS subscription. Only available when double opt-in is enabled for the business, and it needs a dedicated SMS number|
+|export_list_ignore_consent|boolean|`Optional` Include customers without marketing consent in exported campaign lists|
+|marketing_sender_email|string|`Optional` Sender address for marketing emails. Only when custom sender emails are enabled for the business. Changing it starts the domain verification for the new address|
+|transactional_sender_email|string|`Optional` Sender address for transactional emails. Only when custom sender emails are enabled for the business|
+|notification_priority|integer|`Optional` Channel for the welcome message when a customer has both an email and a phone: 1 - email, 2 - SMS|
+|notify_tier_change|boolean|`Optional` Notify customers when their tier changes|
+|notify_draw_winner|boolean|`Optional` Notify customers when they win a draw|
+
+Example
+
+```
+PATCH /business-settings/engagement-marketing HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "notification_priority": 2,
+  "notify_tier_change": true
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "notification_priority": 2,
+              "notify_tier_change": true
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "engagement_marketing": {
+              "double_opt_in": false,
+              "export_list_ignore_consent": false,
+              "marketing_sender_email": null,
+              "transactional_sender_email": null,
+              "notification_priority": 2,
+              "notify_tier_change": true,
+              "notify_draw_winner": true
+            }
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "marketing_sender_email": [
+            "Custom emails are not enabled for your account."
+          ]
+        }
+
+## CRM Fields [/business-settings/crm-fields]
+
+### Replace CRM fields [PUT]
+
+Sets the fields customers fill in when they sign up: whether each one is shown, whether it is required, and in what order. Send the complete list every time. Only available when the CRM is enabled for the business; otherwise the request returns `403`. The response contains the full `crm_fields` section.
+
+The list must contain:
+- the 12 system fields: `email`, `phone`, `first_name`, `last_name`, `gender`, `date_of_birth`, `notes`, `address`, `postal_code`, `country`, `promotions_by_mail`, `tags`;
+- `terms_condition` (the terms and conditions checkbox);
+- when custom CRM fields are enabled for the business, all 5 custom fields `custom_field_1` to `custom_field_5`. Custom fields cannot be sent otherwise.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|fields|array|`Required` All the fields above|
+|fields.*.field|string|`Required` Field name|
+|fields.*.is_hidden|boolean|`Required` Hide the field from the sign-up form|
+|fields.*.is_required|boolean|`Required` for every field except `terms_condition`|
+|fields.*.order|integer|`Required` Position in the form, starting at 1. Each field needs a different order|
+|fields.*.languages|array|`Required` for custom fields: the field title per language, including the business's default language. Each entry has `language_id` and `title` (max: 255 characters)|
+|fields.*.link|string|`Optional` For `terms_condition`: URL of the terms and conditions. max: 500 characters|
+
+Example
+
+```
+PUT /business-settings/crm-fields HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "fields": [
+    {"field": "email", "is_hidden": false, "is_required": true, "order": 1},
+    {"field": "phone", "is_hidden": false, "is_required": false, "order": 2},
+    {"field": "first_name", "is_hidden": false, "is_required": true, "order": 3},
+    {"field": "last_name", "is_hidden": false, "is_required": false, "order": 4},
+    {"field": "gender", "is_hidden": true, "is_required": false, "order": 5},
+    {"field": "date_of_birth", "is_hidden": false, "is_required": false, "order": 6},
+    {"field": "notes", "is_hidden": true, "is_required": false, "order": 7},
+    {"field": "address", "is_hidden": true, "is_required": false, "order": 8},
+    {"field": "postal_code", "is_hidden": true, "is_required": false, "order": 9},
+    {"field": "country", "is_hidden": true, "is_required": false, "order": 10},
+    {"field": "promotions_by_mail", "is_hidden": true, "is_required": false, "order": 11},
+    {"field": "tags", "is_hidden": true, "is_required": false, "order": 12},
+    {"field": "terms_condition", "is_hidden": false, "link": "https://www.retrorant.com/terms", "order": 13}
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "crm_fields": [
+              {
+                "field": "email",
+                "title": "Email",
+                "is_hidden": false,
+                "is_required": true,
+                "order": 1
+              },
+              {
+                "field": "terms_condition",
+                "is_hidden": false,
+                "link": "https://www.retrorant.com/terms",
+                "order": 13
+              },
+              {
+                "field": "custom_field_1",
+                "title": "Favourite dish",
+                "is_hidden": false,
+                "is_required": false,
+                "order": 14,
+                "languages": [
+                  {
+                    "language_id": 1,
+                    "title": "Favourite dish"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "fields": [
+            "Missing required system field: tags"
+          ]
+        }
+
+## Import Transaction Fields [/business-settings/import-transaction-fields]
+
+### Replace import transaction fields [PUT]
+
+Sets the extra columns that transaction imports accept (see Imports). Send all 9 fields every time:
+
+- 3 protected fields, `card_number`, `card_balance` and `language_fk`: send only `field` and `is_hidden`;
+- 6 custom fields, `custom_field_1` to `custom_field_6`: send `field`, `text` and `is_hidden`.
+
+The response contains the full `import_transaction_fields` section.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|batch_import_settings|array|`Required` Exactly 9 entries, each field once|
+|batch_import_settings.*.field|string|`Required` Field name|
+|batch_import_settings.*.is_hidden|boolean|`Required` `true` to turn the column off for imports|
+|batch_import_settings.*.text|string|`Required` for custom fields; not allowed for protected fields. Column title, 1-50 characters: letters, numbers, spaces and `- _ & ( )`|
+
+Example
+
+```
+PUT /business-settings/import-transaction-fields HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "batch_import_settings": [
+    {"field": "card_number", "is_hidden": false},
+    {"field": "card_balance", "is_hidden": true},
+    {"field": "language_fk", "is_hidden": true},
+    {"field": "custom_field_1", "text": "Table number", "is_hidden": false},
+    {"field": "custom_field_2", "text": "Server", "is_hidden": false},
+    {"field": "custom_field_3", "text": "Custom Field 3", "is_hidden": true},
+    {"field": "custom_field_4", "text": "Custom Field 4", "is_hidden": true},
+    {"field": "custom_field_5", "text": "Custom Field 5", "is_hidden": true},
+    {"field": "custom_field_6", "text": "Custom Field 6", "is_hidden": true}
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "import_transaction_fields": [
+              {"field": "card_number", "text": "Card number", "is_hidden": false},
+              {"field": "card_balance", "text": "Card balance", "is_hidden": true},
+              {"field": "language_fk", "text": "Language", "is_hidden": true},
+              {"field": "custom_field_1", "text": "Table number", "is_hidden": false},
+              {"field": "custom_field_2", "text": "Server", "is_hidden": false},
+              {"field": "custom_field_3", "text": "Custom Field 3", "is_hidden": true},
+              {"field": "custom_field_4", "text": "Custom Field 4", "is_hidden": true},
+              {"field": "custom_field_5", "text": "Custom Field 5", "is_hidden": true},
+              {"field": "custom_field_6", "text": "Custom Field 6", "is_hidden": true}
+            ]
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "batch_import_settings": [
+            "Batch import settings must include exactly 9 fields (3 protected fields and 6 custom fields)."
+          ]
+        }
