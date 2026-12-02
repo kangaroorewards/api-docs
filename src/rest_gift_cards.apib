@@ -1,0 +1,287 @@
+# Group Gift Cards
+
+Gift cards that customers can buy. A gift card is stored as an offer of type `giftcard`, so it is returned with the same attributes as an offer (see Offers). Gift cards are always available at the business's default branch.
+
+`{id}` is the gift card ID. A gift card of another business returns `403`; a deleted or unknown one returns `404`.
+
+**Gift card attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Gift card ID|
+|type|string|Always `giftcard`|
+|title|string|Title in English|
+|description|string|Description in English|
+|real_value|number|Value of the gift card|
+|discount_value|number|Price the customer pays, at most `real_value`|
+|points|integer|Points value set for the gift card|
+|publish_at|string|When the gift card becomes available, ISO 8601|
+|expires_at|string|When it stops being available, ISO 8601|
+|never_expires_flag|boolean|Whether it never expires|
+|status|string|e.g. `active`, `expired`|
+|is_published|boolean|Whether `publish_at` has passed|
+|enabled|boolean|Whether the gift card is enabled|
+|images|array|Image URLs: `original`, `large`, `medium`, `thumbnail` and `default`|
+|offer_languages|array|Title, description, terms and link per language|
+
+The other attributes returned (`coupon_convertible`, `multip_factor`, `min_purchase`, ...) are the general offer attributes and are not used by gift cards.
+
+## Gift Cards [/gift-cards{?page,per_page}]
+
+### List gift cards [GET]
+
+Returns the business's gift cards.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of gift cards per page. Default value 15|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 2445,
+              "points": 1000,
+              "expires_at": "2027-12-31T23:59:59-05:00",
+              "publish_at": "2027-01-03T00:00:00-05:00",
+              "status": "active",
+              "is_published": true,
+              "enabled": true,
+              "discount_value": 45,
+              "real_value": 50,
+              "type": "giftcard",
+              "title": "$50 gift card",
+              "description": "Treat someone to brunch.",
+              "never_expires_flag": false,
+              "terms_conditions": "",
+              "link": "",
+              "images": [
+                {
+                  "original": "https://www.kangaroorewards.com/photos/business/176/offers/1735929870_6778300e6af5a0.jpg",
+                  "large": "https://www.kangaroorewards.com/photos/business/176/punches/large/1735929870_6778300e6eacb.jpg",
+                  "medium": "https://www.kangaroorewards.com/photos/business/176/punches/medium/1735929870_6778300e6eacb.jpg",
+                  "thumbnail": "https://www.kangaroorewards.com/photos/business/176/punches/thumbnail/1735929870_6778300e6eacb.jpg",
+                  "default": true
+                }
+              ],
+              "offer_languages": [
+                {
+                  "id": 2602,
+                  "language_id": 1,
+                  "offer_title": "$50 gift card",
+                  "offer_link": "",
+                  "offer_description": "Treat someone to brunch.",
+                  "offer_terms_conditions": "",
+                  "offer_product": "",
+                  "language": {
+                    "id": 1,
+                    "abbreviation": "en",
+                    "name": "English"
+                  }
+                }
+              ],
+              "...": "general offer attributes"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/gift-cards?page=1",
+            "last": "https://api.kangaroorewards.com/gift-cards?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/gift-cards",
+            "per_page": 15,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+### Create a gift card [POST /gift-cards]
+
+Creates a gift card at the business's default branch.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|real_value|number|`Required` Value of the gift card, 0-99999999.99|
+|discount_value|number|`Required` Price the customer pays, 0-99999999.99, at most `real_value`|
+|offer_languages|array|`Required` Text per language|
+|offer_languages.*.language_id|integer|`Required` Language ID|
+|offer_languages.*.offer_title|string|`Required` 1-255 characters|
+|offer_languages.*.offer_description|string|`Optional` max: 500 characters|
+|offer_languages.*.offer_terms_conditions|string|`Optional` max: 1000 characters|
+|offer_languages.*.offer_link|string|`Optional` URL, max: 100 characters|
+|publish_at|string|`Optional` When it becomes available, ISO 8601 with offset|
+|expires_at|string|`Required` unless `never_expires_flag` is 1. ISO 8601 with offset, in the future|
+|never_expires_flag|integer|`Required` unless `expires_at` is sent. `1` - never expires, `0` - expires at `expires_at`|
+|images|array|`Optional` Up to 4 images: `original`, `large`, `medium`, `thumbnail` URLs hosted on Kangaroo Rewards (upload them first), and `default`|
+
+Example
+
+```
+POST /gift-cards HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "real_value": 50,
+  "discount_value": 45,
+  "never_expires_flag": 1,
+  "offer_languages": [
+    {"language_id": 1, "offer_title": "$50 gift card", "offer_description": "Treat someone to brunch."}
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "real_value": 50,
+              "discount_value": 45,
+              "never_expires_flag": 1,
+              "offer_languages": [
+                {"language_id": 1, "offer_title": "$50 gift card", "offer_description": "Treat someone to brunch."}
+              ]
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 2446,
+            "type": "giftcard",
+            "title": "$50 gift card",
+            "real_value": 50,
+            "discount_value": 45,
+            "never_expires_flag": true,
+            "...": "all other gift card attributes"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "discount_value": [
+            "The discount value field must be less than or equal to 50."
+          ]
+        }
+
+## Gift Card [/gift-cards/{id}]
+
++ Parameters
+    + id: 2446 (number, required) - Gift card ID
+
+### Retrieve a gift card [GET]
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 2446,
+            "type": "giftcard",
+            "title": "$50 gift card",
+            "real_value": 50,
+            "discount_value": 45,
+            "...": "all other gift card attributes"
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Gift Card 2446 Not Found",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a gift card [PATCH]
+
+Updates the fields you send, with the same rules as Create a gift card. `type_id` is required and must be `14`.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|type_id|integer|`Required` Always `14`|
+|real_value|number|`Optional`|
+|discount_value|number|`Optional`|
+|offer_languages|array|`Optional`|
+|publish_at|string|`Optional`|
+|expires_at|string|`Optional`|
+|never_expires_flag|integer|`Optional`|
+|images|array|`Optional`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "type_id": 14,
+              "discount_value": 40
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 2446,
+            "type": "giftcard",
+            "real_value": 50,
+            "discount_value": 40,
+            "...": "all other gift card attributes"
+          }
+        }
+
+### Delete a gift card [DELETE]
+
+Deletes the gift card. It is no longer available to customers.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
