@@ -1,0 +1,170 @@
+# Group Customer Tier History
+
+A customer's tier history: each tier cycle they went through, the tier they were in, and why it changed. Dates are in the business's time zone.
+
+`{customer_id}` is the customer ID. A customer that does not exist returns `404`, as does a customer of another business or a deleted customer.
+
+## Customer Tier History [/customers/{customer_id}/tier-history]
+
++ Parameters
+    + customer_id: `11ee5a0d8c2f4b6a9e3c0242ac120002` (string, required) - Customer ID
+
+### List a customer's tier history [GET]
+
+Returns the customer's last 20 tier cycles, newest first.
+
+**Tier history attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|cycle_start_date|string|Start of the tier cycle, ISO 8601|
+|cycle_end_date|string|End of the tier cycle, ISO 8601. `null` when the cycle does not end|
+|assigned_date|string|When the customer was placed in the tier, ISO 8601|
+|grace_date|string|End of the grace period that keeps the customer in the tier, ISO 8601. `null` when there is none|
+|tier_id|integer|Tier ID. `null` when the customer has no tier|
+|tier_name|string|Tier name|
+|previous_tier_id|integer|Tier before this change. `null` when there was none|
+|previous_tier_name|string|Name of the previous tier|
+|movement|string|`upgrade`, `downgrade`, `unchanged` or `unknown`|
+|reason|string|Why the tier changed|
+|raw_action|string|The internal event behind `reason`|
+|is_user_notified|boolean|Whether the customer was notified of the change|
+|created_at|string|When the record was created, ISO 8601|
+|progress|object|What the customer accumulated in the cycle, for the tier rules the business uses: `total_points`, `total_amount` and/or `total_visits`|
+
+Example
+
+```
+GET /customers/11ee5a0d8c2f4b6a9e3c0242ac120002/tier-history HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "cycle_start_date": "2026-09-17T00:00:00-04:00",
+              "cycle_end_date": "2027-09-17T23:59:59-04:00",
+              "assigned_date": "2026-09-17T10:36:40-04:00",
+              "grace_date": null,
+              "tier_id": 522,
+              "tier_name": "Gold",
+              "previous_tier_id": 521,
+              "previous_tier_name": "Silver",
+              "movement": "upgrade",
+              "reason": "Tier cycle modified due to the tier upgrade",
+              "raw_action": "Tier status has been changed with new upgrade calculation through API",
+              "is_user_notified": true,
+              "created_at": "2026-09-17T10:36:40-04:00",
+              "progress": {
+                "total_points": 1310
+              }
+            },
+            {
+              "cycle_start_date": "2025-09-17T00:00:00-04:00",
+              "cycle_end_date": "2026-09-17T23:59:59-04:00",
+              "assigned_date": "2025-09-17T10:32:17-04:00",
+              "grace_date": null,
+              "tier_id": 521,
+              "tier_name": "Silver",
+              "previous_tier_id": null,
+              "previous_tier_name": null,
+              "movement": "upgrade",
+              "reason": "Tier status changed within the current cycle",
+              "raw_action": "Tier status has been updated",
+              "is_user_notified": false,
+              "created_at": "2025-09-17T10:32:17-04:00",
+              "progress": {
+                "total_points": 620
+              }
+            }
+          ]
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Resource not found",
+            "description": "Resource not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Customer Tier History Export [/customers/{customer_id}/export-tier-history]
+
++ Parameters
+    + customer_id: `11ee5a0d8c2f4b6a9e3c0242ac120002` (string, required) - Customer ID
+
+### Export a customer's tier history [POST]
+
+Creates a CSV file of the customer's tier history and emails it to the employee who made the request, at the email address of their account. The export runs in the background: the response only confirms that it started.
+
+Example
+
+```
+POST /customers/11ee5a0d8c2f4b6a9e3c0242ac120002/export-tier-history HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 202 (application/json)
+
+        {
+          "status_code": 202,
+          "message": "Request Accepted",
+          "description": "Your tier history export will be sent to you by email in a few minutes"
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Resource not found",
+            "description": "Resource not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+# Data Structures
+
+## Tier History Entry (object)
+
++ cycle_start_date: `2026-09-17T00:00:00-04:00` (string)
++ cycle_end_date: `2027-09-17T23:59:59-04:00` (string, nullable)
++ assigned_date: `2026-09-17T10:36:40-04:00` (string, nullable)
++ grace_date (string, nullable)
++ tier_id: 522 (number, nullable)
++ tier_name: Gold (string, nullable)
++ previous_tier_id: 521 (number, nullable)
++ previous_tier_name: Silver (string, nullable)
++ movement: upgrade (string)
++ reason: `Tier cycle modified due to the tier upgrade` (string)
++ raw_action: `Tier status has been changed with new upgrade calculation through API` (string, nullable)
++ is_user_notified: true (boolean)
++ created_at: `2026-09-17T10:36:40-04:00` (string, nullable)
++ progress (object)
