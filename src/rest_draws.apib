@@ -1,0 +1,568 @@
+# Group Draws
+
+A draw is a contest: customers who meet a rule during the draw period get an entry, and winners are picked for each prize when the draw ends. Dates in responses are in the business's time zone.
+
+**Draw rules**
+
+|draw_rule_id|Customers get an entry when they...|Rule fields|
+|-----|----|----|
+|1|reach a number of visits|`visits_count` (1-100)|
+|2|spend an amount|`purchase_amount` (1-10000, up to 2 decimals)|
+|4|buy a gift card|none|
+|5|share on social media|none|
+|8|have tags|`tags` (tag IDs)|
+|9|buy à la carte products|`product_rewards` (product reward IDs)|
+|10|refer customers|`referrals_count` (minimum 1) and `referral_statuses` (1 - pending, 2 - condition met, 3 - condition not met)|
+|11|sign up|none|
+|12|are in tiers|`tiers` (tier IDs)|
+
+**Prize types**
+
+|type|Prize|
+|-----|----|
+|1|Free product|
+|2|Percentage discount (`value` is the percentage)|
+|3|Amount discount (`value` is the amount)|
+
+**Draw attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Draw ID|
+|start_date|string|Start of the draw period, ISO 8601|
+|end_date|string|End of the draw period, ISO 8601|
+|prize_claim_deadline|string|Last date for winners to claim their prize, ISO 8601|
+|draw_rule_id|integer|Draw rule (see the table above)|
+|visits_count, purchase_amount, referrals_count, referral_statuses, tags, product_rewards, tiers|mixed|Rule fields; only the ones of the draw's rule are set|
+|draw_languages|array|Title and description per language: `language_id`, `title`, `description`|
+|available_at_branches|array|IDs of the branches where the draw runs|
+|images|array|Draw image URLs: `large`, `medium`, `thumbnail`|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+|prizes|array|With `include=prizes`: `type`, `order`, `value`, `winners_count`, `image` and `prize_languages` of each prize|
+|winners_count|integer|With `include=counts`: number of winners|
+|participants_count|integer|With `include=counts`: number of participants|
+
+## Draws [/draws{?page,per_page,include}]
+
+### List draws [GET]
+
+Returns the business's draws, newest first.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of draws per page. Default value 100; Maximum value 100|
+|include|string|`Optional.` Comma-separated: `prizes`, `counts`|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 345,
+              "start_date": "2027-05-01T00:00:00-04:00",
+              "end_date": "2027-05-31T23:59:59-04:00",
+              "prize_claim_deadline": "2027-06-30T23:59:59-04:00",
+              "draw_rule_id": 2,
+              "visits_count": null,
+              "purchase_amount": "50.00",
+              "referrals_count": null,
+              "referral_statuses": null,
+              "tags": null,
+              "product_rewards": null,
+              "tiers": null,
+              "draw_languages": [
+                {
+                  "language_id": 1,
+                  "title": "Spring draw",
+                  "description": "Spend $50 in May for a chance to win."
+                },
+                {
+                  "language_id": 2,
+                  "title": "Tirage du printemps",
+                  "description": null
+                }
+              ],
+              "available_at_branches": [
+                "11ed2456d9c1f45da30fe2865c66d9cc"
+              ],
+              "images": [
+                {
+                  "large": "https://www.kangaroorewards.com/photos/business/169/draws/large/1736191724_677c2eecbb3d5.png",
+                  "medium": "https://www.kangaroorewards.com/photos/business/169/draws/medium/1736191724_677c2eecbb3d5.png",
+                  "thumbnail": "https://www.kangaroorewards.com/photos/business/169/draws/thumbnail/1736191724_677c2eecbb3d5.png"
+                }
+              ],
+              "created_at": "2027-04-20T16:39:54+00:00",
+              "updated_at": "2027-04-20T16:39:54+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/draws?page=1",
+            "last": "https://api.kangaroorewards.com/draws?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/draws",
+            "per_page": 100,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+### Create a draw [POST /draws]
+
+Creates a draw. The response includes its prizes.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|start_date|string|`Required` Start of the draw period, ISO 8601 with offset (e.g. `2027-05-01T00:00:00-04:00`). Today or later|
+|end_date|string|`Required` End of the draw period, ISO 8601, after `start_date`|
+|prize_claim_deadline|string|`Required` Last date to claim a prize, ISO 8601, after `end_date`|
+|draw_rule_id|integer|`Required` Draw rule (see the table above), plus the rule's fields|
+|draw_languages|array|`Required` Title and description per language, each language once|
+|draw_languages.*.language_id|integer|`Required` Language ID|
+|draw_languages.*.title|string|`Required` max: 100 characters|
+|draw_languages.*.description|string|`Optional` max: 500 characters|
+|images|array|`Required` Exactly one image: `original`, `large`, `medium` and `thumbnail` URLs (max: 255 characters each)|
+|available_at_branches|array|`Required` Branches where the draw runs: `[{"id": "<branch ID>"}]`|
+|prizes|array|`Required` 1 to 8 prizes|
+|prizes.*.type|integer|`Required` Prize type (see the table above)|
+|prizes.*.order|integer|`Required` Prize rank, 1-8, each prize a different order|
+|prizes.*.value|integer|`Required` for types 2 and 3. 1-999999|
+|prizes.*.winners_count|integer|`Required` Number of winners for this prize, 1-999999|
+|prizes.*.image|object|`Required` Prize image URLs: `large`, `medium` and `thumb`|
+|prizes.*.prize_languages|array|`Required` Title and description per language (1 to 3), each language once: `language_id`, `title` (max: 100), `description` (max: 500, optional)|
+
+Example
+
+```
+POST /draws HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "start_date": "2027-05-01T00:00:00-04:00",
+  "end_date": "2027-05-31T23:59:59-04:00",
+  "prize_claim_deadline": "2027-06-30T23:59:59-04:00",
+  "draw_rule_id": 2,
+  "purchase_amount": 50,
+  "draw_languages": [
+    {"language_id": 1, "title": "Spring draw", "description": "Spend $50 in May for a chance to win."}
+  ],
+  "images": [
+    {
+      "original": "https://www.kangaroorewards.com/photos/business/169/draws/1736191724_677c2eecbb3d5.png",
+      "large": "https://www.kangaroorewards.com/photos/business/169/draws/large/1736191724_677c2eecbb3d5.png",
+      "medium": "https://www.kangaroorewards.com/photos/business/169/draws/medium/1736191724_677c2eecbb3d5.png",
+      "thumbnail": "https://www.kangaroorewards.com/photos/business/169/draws/thumbnail/1736191724_677c2eecbb3d5.png"
+    }
+  ],
+  "available_at_branches": [
+    {"id": "11ed2456d9c1f45da30fe2865c66d9cc"}
+  ],
+  "prizes": [
+    {
+      "type": 1,
+      "order": 1,
+      "winners_count": 1,
+      "image": {
+        "large": "https://www.kangaroorewards.com/photos/business/169/draws/large/prize1.png",
+        "medium": "https://www.kangaroorewards.com/photos/business/169/draws/medium/prize1.png",
+        "thumb": "https://www.kangaroorewards.com/photos/business/169/draws/thumbnail/prize1.png"
+      },
+      "prize_languages": [
+        {"language_id": 1, "title": "Brunch for two"}
+      ]
+    },
+    {
+      "type": 3,
+      "order": 2,
+      "value": 20,
+      "winners_count": 5,
+      "image": {
+        "large": "https://www.kangaroorewards.com/photos/business/169/draws/large/prize2.png",
+        "medium": "https://www.kangaroorewards.com/photos/business/169/draws/medium/prize2.png",
+        "thumb": "https://www.kangaroorewards.com/photos/business/169/draws/thumbnail/prize2.png"
+      },
+      "prize_languages": [
+        {"language_id": 1, "title": "$20 off your next visit"}
+      ]
+    }
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 346,
+            "start_date": "2027-05-01T00:00:00-04:00",
+            "end_date": "2027-05-31T23:59:59-04:00",
+            "prize_claim_deadline": "2027-06-30T23:59:59-04:00",
+            "draw_rule_id": 2,
+            "purchase_amount": "50.00",
+            "...": "all other draw attributes, as in List draws",
+            "prizes": [
+              {
+                "type": 1,
+                "order": 1,
+                "value": null,
+                "winners_count": 1,
+                "image": {
+                  "large": "https://www.kangaroorewards.com/photos/business/169/draws/large/prize1.png",
+                  "medium": "https://www.kangaroorewards.com/photos/business/169/draws/medium/prize1.png",
+                  "thumb": "https://www.kangaroorewards.com/photos/business/169/draws/thumbnail/prize1.png"
+                },
+                "prize_languages": [
+                  {
+                    "language_id": 1,
+                    "title": "Brunch for two"
+                  }
+                ]
+              }
+            ]
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "end_date": [
+            "The end date must be a date after start date."
+          ]
+        }
+
+## Draw [/draws/{id}]
+
+`{id}` is the draw ID. A draw that does not exist, was deleted or belongs to another business returns `403`.
+
++ Parameters
+    + id: 346 (number, required) - Draw ID
+
+### Retrieve a draw [GET]
+
+`include` works the same way as in List draws.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 346,
+            "start_date": "2027-05-01T00:00:00-04:00",
+            "end_date": "2027-05-31T23:59:59-04:00",
+            "...": "all other draw attributes, as in List draws"
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Replace a draw [PUT]
+
+Replaces the draw with the request body: send the complete draw, with the same fields and rules as Create a draw. `PATCH` behaves the same way. A draw that has already started cannot be changed.
+
+To keep an existing prize, send its `id` (from List draw prizes) in `prizes.*.id`; prizes without an `id` are created.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 346,
+            "...": "all draw attributes, with prizes, as in Create a draw"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "start_date": [
+            "Cannot update a draw that has already started."
+          ]
+        }
+
+### Delete a draw [DELETE]
+
+Deletes the draw. It no longer appears in List draws.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
+## Draw Participants [/draws/{id}/participants{?page,per_page,customer_id,customer_email}]
+
+### List draw participants [GET]
+
+Returns the customers who have entries in the draw.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|customer_id|string|`Optional.` Only this customer (customer ID)|
+|customer_email|string|`Optional.` Only the customer with this email. Not allowed together with `customer_id`|
+|page|integer|`Optional.` Default value page=1|
+|per_page|integer|`Optional.` Default value 100; Maximum value 100|
+
+**Participant attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|string|Customer ID|
+|first_name, last_name, email, phone|string|Customer details|
+|participation_count|integer|Number of entries|
+|participation_types|array|How the entries were earned: the draw rule ID, and/or `100` for entries added by import|
+
++ Parameters
+    + id: 346 (number, required) - Draw ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": "11ee5a0d8c2f4b6a9e3c0242ac120002",
+              "first_name": "Julie",
+              "last_name": "Tremblay",
+              "phone": "5145550123",
+              "email": "julie@example.com",
+              "participation_count": 3,
+              "participation_types": [2]
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/draws/346/participants?page=1",
+            "last": "https://api.kangaroorewards.com/draws/346/participants?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/draws/346/participants",
+            "per_page": 100,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+## Draw Winners [/draws/{id}/winners{?page,per_page}]
+
+### List draw winners [GET]
+
+Returns the winners of the draw and the prize each one won.
+
+**Winner attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|string|Customer ID|
+|first_name, last_name, email, phone|string|Customer details|
+|prize|object|`id` of the prize, `claim_status` (1 - not claimed yet, 2 - claimed, 3 - expired) and `languages` (prize title and description per language)|
+|create_at|string|When the customer won, ISO 8601. The attribute name is `create_at`|
+
++ Parameters
+    + id: 346 (number, required) - Draw ID
+    + page: 1 (number, optional) - Page to return
+    + per_page: 100 (number, optional) - Winners per page. Default 100; maximum 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": "11ee5a0d8c2f4b6a9e3c0242ac120002",
+              "first_name": "Julie",
+              "last_name": "Tremblay",
+              "email": "julie@example.com",
+              "phone": "5145550123",
+              "prize": {
+                "id": 512,
+                "claim_status": 1,
+                "languages": [
+                  {
+                    "language_id": 1,
+                    "title": "Brunch for two",
+                    "description": null
+                  }
+                ]
+              },
+              "create_at": "2027-06-01T09:00:12+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/draws/346/winners?page=1",
+            "last": "https://api.kangaroorewards.com/draws/346/winners?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/draws/346/winners",
+            "per_page": 100,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+## Prizes [/prizes]
+
+### List prizes [GET]
+
+Returns all prizes of the business's draws. The list is not paginated.
+
+**Prize attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Prize ID|
+|title|string|Prize title (English)|
+|description|string|Prize description (English)|
+|draw_id|integer|Draw the prize belongs to|
+|offer|object|The linked offer, when the prize is an offer; otherwise `null`|
+|catalog_item|object|The linked reward, when the prize is a reward; otherwise `null`|
+|enabled|boolean|Whether the prize is available|
+|is_expired|boolean|Whether the linked offer or reward has expired|
+|languages|array|Title and description per language: `language_id`, `title`, `description`|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 512,
+              "title": "Brunch for two",
+              "description": "",
+              "draw_id": 346,
+              "offer": null,
+              "catalog_item": null,
+              "enabled": true,
+              "is_expired": false,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Brunch for two",
+                  "description": ""
+                }
+              ]
+            }
+          ]
+        }
+
+## Draw Prizes [/prizes/draw/{id}]
+
+### List draw prizes [GET]
+
+Returns the prizes of one draw, with the same attributes as List prizes. Use their `id` to keep prizes when you replace a draw.
+
++ Parameters
+    + id: 346 (number, required) - Draw ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 512,
+              "title": "Brunch for two",
+              "description": "",
+              "draw_id": 346,
+              "offer": null,
+              "catalog_item": null,
+              "enabled": true,
+              "is_expired": false,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Brunch for two",
+                  "description": ""
+                }
+              ]
+            }
+          ]
+        }
