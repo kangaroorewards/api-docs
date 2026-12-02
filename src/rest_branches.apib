@@ -618,6 +618,443 @@ Content-Type: application/json
           }
         }
 
+## Branch Employees [/branches/{branch}/employees{?page,per_page,include}]
+
+Employees are the staff accounts of the business. There are four employee types:
+
+|type|Employee type|Signs in with|Belongs to|
+|-----|----|----|----|
+|1|Business clerk|Username and password (Merchant App)|The whole business|
+|2|Business admin|Email and password (business portal)|The whole business|
+|3|Branch clerk|Username and password (Merchant App)|The branch in the URL|
+|4|Branch admin|Email and password (business portal)|The branch in the URL|
+
+> **NOTE:** Business clerks and admins (types 1 and 2) are listed under the business's **default branch**, whichever branch they were created from. Branch clerks and admins (types 3 and 4) are listed under their own branch.
+
+`{branch}` is the branch ID returned by List branches. An ID that does not exist or belongs to another business returns `403`.
+
++ Parameters
+    + branch: `11ed2456d9c1f45da30fe2865c66d9cc` (string, required) - Branch ID
+    + page: 1 (number, optional) - Page to return
+    + per_page: 100 (number, optional) - Employees per page. Default 100; maximum 100
+    + include: branch (string, optional) - `branch` adds the employee's branch; `role` adds the custom role of admins
+
+### List branch employees [GET]
+
+Returns the active employees of the branch.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of employees per page. Default value 100; Maximum value 100|
+|include|string|`Optional.` Comma-separated: `branch` adds the employee's branch, `role` adds the custom role assigned to an admin|
+
+**Employee attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|string|Employee ID|
+|username|string|Username. For admins it is generated from the part of the email before `@`|
+|first_name|string|First name|
+|last_name|string|Last name|
+|email|string|Email address. Empty for clerks created without one|
+|type|integer|Employee type (1-4, see the table above)|
+|clerk_kiosk_mode|integer|`1` when the clerk's Merchant App runs in kiosk mode, otherwise `0`|
+|clerk_redeem_behalf|integer|`1` when the clerk can redeem on behalf of customers with their PIN, otherwise `0`|
+|created_at|string|Creation date, ISO 8601|
+|branch|object|With `include=branch`: the employee's branch `id` and `name`|
+|role|object|With `include=role`: the admin's custom role `id`, `name`, `description` and `permission_id`. `null` when none is assigned|
+
+Example
+
+```
+GET /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees?include=branch HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": "11ed2456d9cf7116a30fe2865c66d9cc",
+              "username": "frontdesk_gauchetiere",
+              "first_name": "Julie",
+              "last_name": "Tremblay",
+              "email": "",
+              "type": 3,
+              "clerk_kiosk_mode": 0,
+              "clerk_redeem_behalf": 1,
+              "created_at": "2025-08-25T09:18:15+00:00",
+              "branch": {
+                "id": "11ed2456d9c1f45da30fe2865c66d9cc",
+                "name": "Retrorant (Gauchetiere)"
+              }
+            },
+            {
+              "id": "11ed3b66cc291a8195f0e2865c66d9cc",
+              "username": "manager",
+              "first_name": "Marc",
+              "last_name": "Gagnon",
+              "email": "manager@retrorant.com",
+              "type": 4,
+              "clerk_kiosk_mode": 0,
+              "clerk_redeem_behalf": 0,
+              "created_at": "2025-09-23T17:40:21+00:00",
+              "branch": {
+                "id": "11ed2456d9c1f45da30fe2865c66d9cc",
+                "name": "Retrorant (Gauchetiere)"
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/branches/11ed2456d9c1f45da30fe2865c66d9cc/employees?page=1",
+            "last": "https://api.kangaroorewards.com/branches/11ed2456d9c1f45da30fe2865c66d9cc/employees?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/branches/11ed2456d9c1f45da30fe2865c66d9cc/employees",
+            "per_page": 100,
+            "to": 2,
+            "total": 2
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Create a branch employee [POST /branches/{branch}/employees]
+
+Creates an employee. When the employee has an email address, an activation email is sent to it.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|type|integer|`Required` Employee type: 1 - business clerk, 2 - business admin, 3 - branch clerk, 4 - branch admin. Cannot be changed later|
+|first_name|string|`Required` 1-100 characters|
+|last_name|string|`Required` 1-100 characters|
+|email|string|`Required` for admins (types 2 and 4), `Optional` for clerks. Must not be used by another account. max: 150 characters. Once set, it cannot be changed|
+|username|string|`Required` for clerks (types 1 and 3). 6-100 characters: letters, numbers and underscores, with at least one letter, no underscore at the start or end, and no two underscores in a row. Must be unique. Admins sign in with their email instead|
+|password|string|`Required` for clerks. 12-50 characters with at least one uppercase letter, one lowercase letter, one number and one special character. Optional for admins: they set their password from the activation email|
+|clerk_kiosk_mode|integer|`Required` for clerks. `1` to run the clerk's Merchant App in kiosk mode, otherwise `0`|
+|clerk_redeem_behalf|integer|`Required` for clerks. `1` to let the clerk redeem on behalf of customers with a PIN, otherwise `0`. Cannot be `1` when `clerk_kiosk_mode` is `1`|
+|pin_code|string|`Required` for clerks when `clerk_redeem_behalf` is `1`; not allowed when it is `0`. Exactly 4 digits, unique within the business|
+|role_id|integer|For admins (types 2 and 4): ID of a custom role created in the business portal (Roles & Permissions). Required when the business has the Roles & Permissions module|
+
+Example creating a branch clerk
+
+```
+POST /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "type": 3,
+  "first_name": "Julie",
+  "last_name": "Tremblay",
+  "username": "frontdesk_gauchetiere",
+  "password": "Retro#Front2025",
+  "clerk_kiosk_mode": 0,
+  "clerk_redeem_behalf": 1,
+  "pin_code": "4827"
+}
+```
+
+Example creating a branch admin
+
+```
+POST /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "type": 4,
+  "first_name": "Marc",
+  "last_name": "Gagnon",
+  "email": "manager@retrorant.com",
+  "role_id": 12
+}
+```
+
++ Parameters
+    + branch: `11ed2456d9c1f45da30fe2865c66d9cc` (string, required) - Branch ID
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "type": 3,
+              "first_name": "Julie",
+              "last_name": "Tremblay",
+              "username": "frontdesk_gauchetiere",
+              "password": "Retro#Front2025",
+              "clerk_kiosk_mode": 0,
+              "clerk_redeem_behalf": 1,
+              "pin_code": "4827"
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9cf7116a30fe2865c66d9cc",
+            "username": "frontdesk_gauchetiere",
+            "first_name": "Julie",
+            "last_name": "Tremblay",
+            "email": "",
+            "type": 3,
+            "clerk_kiosk_mode": 0,
+            "clerk_redeem_behalf": 1,
+            "created_at": "2025-08-25T09:18:15+00:00"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "username": [
+            "The username has already been taken."
+          ],
+          "pin_code": [
+            "The pin code has already been taken."
+          ]
+        }
+
+## Branch Employee [/branches/{branch}/employees/{employee}]
+
+`{employee}` is the employee ID returned by List branch employees. An employee that does not exist, is not listed under this branch, or belongs to another business returns `403`.
+
++ Parameters
+    + branch: `11ed2456d9c1f45da30fe2865c66d9cc` (string, required) - Branch ID
+    + employee: `11ed2456d9cf7116a30fe2865c66d9cc` (string, required) - Employee ID
+
+### Retrieve a branch employee [GET]
+
+Example
+
+```
+GET /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees/11ed2456d9cf7116a30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9cf7116a30fe2865c66d9cc",
+            "username": "frontdesk_gauchetiere",
+            "first_name": "Julie",
+            "last_name": "Tremblay",
+            "email": "",
+            "type": 3,
+            "clerk_kiosk_mode": 0,
+            "clerk_redeem_behalf": 1,
+            "created_at": "2025-08-25T09:18:15+00:00"
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a branch employee [PATCH]
+
+Updates only the fields you send, with the same rules as Create a branch employee. At least one field is required.
+
+> **NOTE:** `type` cannot be changed. `email` can only be set on an employee that has none; that also sends an activation email. Setting `clerk_kiosk_mode` to `1` turns off `clerk_redeem_behalf` and removes the PIN. `clerk_kiosk_mode` and `clerk_redeem_behalf` are only accepted for clerks, and `role_id` only for admins.
+
+Example
+
+```
+PATCH /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees/11ed2456d9cf7116a30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "last_name": "Tremblay-Roy",
+  "pin_code": "9154"
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "last_name": "Tremblay-Roy",
+              "pin_code": "9154"
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9cf7116a30fe2865c66d9cc",
+            "username": "frontdesk_gauchetiere",
+            "first_name": "Julie",
+            "last_name": "Tremblay-Roy",
+            "email": "",
+            "type": 3,
+            "clerk_kiosk_mode": 0,
+            "clerk_redeem_behalf": 1,
+            "created_at": "2025-08-25T09:18:15+00:00"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "type": [
+            "The type field is assigned during creation and cannot be modified in this request."
+          ]
+        }
+
+### Replace a branch employee [PUT]
+
+Same as Update a branch employee, but every field that Create a branch employee requires must be sent again (`password` stays optional, and `pin_code` is only needed when turning `clerk_redeem_behalf` on).
+
+Example
+
+```
+PUT /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees/11ed2456d9cf7116a30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "type": 3,
+  "first_name": "Julie",
+  "last_name": "Tremblay-Roy",
+  "username": "frontdesk_gauchetiere",
+  "clerk_kiosk_mode": 0,
+  "clerk_redeem_behalf": 1
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9cf7116a30fe2865c66d9cc",
+            "username": "frontdesk_gauchetiere",
+            "first_name": "Julie",
+            "last_name": "Tremblay-Roy",
+            "email": "",
+            "type": 3,
+            "clerk_kiosk_mode": 0,
+            "clerk_redeem_behalf": 1,
+            "created_at": "2025-08-25T09:18:15+00:00"
+          }
+        }
+
+### Delete a branch employee [DELETE]
+
+Disables the employee: they can no longer sign in and no longer appear in List branch employees. You cannot delete your own account.
+
+Example
+
+```
+DELETE /branches/11ed2456d9c1f45da30fe2865c66d9cc/employees/11ed2456d9cf7116a30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
 # Data Structures
 
 ## Branch Base (object)
