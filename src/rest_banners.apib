@@ -1,0 +1,630 @@
+# Banners
+
+# Group Banners
+
+Banners are promotional images shown to customers in the business's White Label app. Each banner has one image, an optional link, a publish window and a language. Banners that share a language are shown in their `order` (lowest first); banners without an `order` come after them, newest first.
+
+> **NOTE:** Banner endpoints require an access token with the `admin` scope. The employee must be a business admin, branch admin or branch clerk with the matching banner permission (read, create, update or delete).
+
+**Banner attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Banner identifier|
+|type|integer|Banner type. Always `1` for banners created by a business|
+|image_path|string|Full URL of the banner image|
+|link|string|Link opened when the customer taps the banner. Empty string or `null` when not set|
+|order|integer|Display position among the banners of the same language (0-99). `null` when not set|
+|created_at|string|Creation date, ISO 8601|
+|publish_at|string|Date the banner starts showing, ISO 8601 in UTC|
+|expires_at|string|Date the banner stops showing, ISO 8601 in UTC. `null` when it never expires|
+|language|object|Language of the banner: `id`, `abbreviation` and `name`|
+|archived|boolean|Whether the banner is archived|
+
+**Language IDs**
+
+|id|Language|
+|-----|----|
+|1|English|
+|2|French|
+|3|Spanish|
+|4|Arabic|
+|5|Russian|
+|6|Portuguese|
+|7|Dutch|
+|8|Kurdish|
+|9|Italian|
+|10|Traditional Chinese|
+|11|Simplified Chinese|
+|12|Latvian|
+
+## Banner Images [/attachments]
+
+### Upload a banner image [POST]
+
+Upload the image before creating a banner. Send the same picture in four sizes as `multipart/form-data`, with `resource` set to `banners`. Use one of the returned URLs (normally `medium`) as `image` when you create or update a banner.
+
+> **NOTE:** Images must be uploaded to Kangaroo Rewards. The banner endpoints reject an image URL hosted anywhere else.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|resource|string|`Required` Must be `banners`|
+|image_original|binary|`Required` Original image. jpeg, jpg, png or gif. max: 20MB|
+|image_large|binary|`Required` Large image. jpeg, jpg, png or gif. max: 20MB|
+|image_medium|binary|`Required` Medium image. jpeg, jpg, png or gif. max: 20MB|
+|image_thumbnail|binary|`Required` Thumbnail image. jpeg, jpg, png or gif. max: 20MB|
+
+Example
+
+```
+POST /attachments HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: multipart/form-data; boundary=AaB03x
+
+--AaB03x
+Content-Disposition: form-data; name="resource"
+
+banners
+--AaB03x
+Content-Disposition: form-data; name="image_original"; filename="summer-sale.png"
+
+content of summer-sale.png ...
+--AaB03x
+Content-Disposition: form-data; name="image_large"; filename="summer-sale-large.png"
+
+content of summer-sale-large.png ...
+--AaB03x
+Content-Disposition: form-data; name="image_medium"; filename="summer-sale-medium.png"
+
+content of summer-sale-medium.png ...
+--AaB03x
+Content-Disposition: form-data; name="image_thumbnail"; filename="summer-sale-thumbnail.png"
+
+content of summer-sale-thumbnail.png ...
+--AaB03x--
+```
+
+Response Body
+
+```
+{
+  "data": {
+    "original": "https://www.kangaroorewards.com/photos/business/169/banners/1736191724_677c2eecbb3d5.png",
+    "large": "https://www.kangaroorewards.com/photos/business/169/banners/large/1736191724_677c2eecbb3d5.png",
+    "medium": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+    "thumbnail": "https://www.kangaroorewards.com/photos/business/169/banners/thumbnail/1736191724_677c2eecbb3d5.png"
+  }
+}
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+            Content-Type: multipart/form-data; boundary=AaB03x
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "original": "https://www.kangaroorewards.com/photos/business/169/banners/1736191724_677c2eecbb3d5.png",
+            "large": "https://www.kangaroorewards.com/photos/business/169/banners/large/1736191724_677c2eecbb3d5.png",
+            "medium": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+            "thumbnail": "https://www.kangaroorewards.com/photos/business/169/banners/thumbnail/1736191724_677c2eecbb3d5.png"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "image_medium": [
+            "The image medium must be a file of type: jpeg, jpg, png, gif."
+          ]
+        }
+
+## Banners [/banners{?page,per_page,sort}]
+
+### List all banners [GET]
+
+Returns the business's banners, 15 per page by default. Without a `sort`, banners are listed by `order` ascending, banners without an order last, newest first on ties.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of banners per page. Default value 15; Maximum value 100|
+|sort[order]|string|`Optional.` `asc` or `desc`. Direction of the display order. Banners without an order are always listed last|
+|sort[language]|string|`Optional.` `asc` or `desc`. Sort by language ID first|
+|sort[publish_at]|string|`Optional.` `asc` or `desc`. Sort by publish date first|
+
+Example
+
+```
+GET /banners?per_page=2&sort[publish_at]=desc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Parameters
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Banners per page, maximum 100
+    + sort (string, optional) - `sort[order]`, `sort[language]` or `sort[publish_at]`, each `asc` or `desc`
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+            Content-Type: application/json
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 58,
+              "type": 1,
+              "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+              "link": "https://www.example.com/summer-sale",
+              "order": 0,
+              "created_at": "2025-01-06T19:28:53+00:00",
+              "publish_at": "2025-01-08T05:00:00+00:00",
+              "expires_at": "2025-01-10T04:59:59+00:00",
+              "language": {
+                "id": 1,
+                "abbreviation": "en",
+                "name": "English"
+              },
+              "archived": false
+            },
+            {
+              "id": 57,
+              "type": 1,
+              "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1732702576_6746f1706acd5.jpg",
+              "link": null,
+              "order": null,
+              "created_at": "2024-11-27T10:16:32+00:00",
+              "publish_at": "2024-11-27T05:00:00+00:00",
+              "expires_at": null,
+              "language": {
+                "id": 1,
+                "abbreviation": "en",
+                "name": "English"
+              },
+              "archived": false
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/banners?page=1",
+            "last": "https://api.kangaroorewards.com/banners?page=3",
+            "prev": null,
+            "next": "https://api.kangaroorewards.com/banners?page=2"
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 3,
+            "path": "https://api.kangaroorewards.com/banners",
+            "per_page": 2,
+            "to": 2,
+            "total": 6
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "per_page": [
+            "The per page may not be greater than 100."
+          ]
+        }
+
+### Create a banner [POST]
+
+Creates one banner. `image` must be a URL returned by [Upload a banner image](#banners-banner-images-post).
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|image|string|`Required` Image URL hosted on Kangaroo Rewards. max: 255|
+|publish_at|string|`Required` Date the banner starts showing. ISO 8601 (`2025-01-08T05:00:00+00:00`) or `YYYY-MM-DD HH:MM:SS`. Dates without an offset are read as UTC. Between 1970-01-01 00:00:01 and 2038-01-19 03:14:07|
+|expires_at|string|`Optional` Date the banner stops showing. Same format and range as `publish_at`. `null` or omitted: the banner never expires|
+|language|integer|`Required` Language ID (see Language IDs above)|
+|link|string|`Optional` URL opened when the customer taps the banner|
+|order|integer|`Optional` Display position, 0-99. Must be unique among the business's banners in the same language|
+
+Example
+
+```
+POST /banners HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "image": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+  "link": "https://www.example.com/summer-sale",
+  "publish_at": "2025-01-08T05:00:00+00:00",
+  "expires_at": "2025-01-10T04:59:59+00:00",
+  "language": 1,
+  "order": 0
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "image": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+              "link": "https://www.example.com/summer-sale",
+              "publish_at": "2025-01-08T05:00:00+00:00",
+              "expires_at": "2025-01-10T04:59:59+00:00",
+              "language": 1,
+              "order": 0
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 58,
+            "type": 1,
+            "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+            "link": "https://www.example.com/summer-sale",
+            "order": 0,
+            "created_at": "2025-01-06T19:28:53+00:00",
+            "publish_at": "2025-01-08T05:00:00+00:00",
+            "expires_at": "2025-01-10T04:59:59+00:00",
+            "language": {
+              "id": 1,
+              "abbreviation": "en",
+              "name": "English"
+            },
+            "archived": false
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "order": [
+            "Another banner in this language already has this order."
+          ]
+        }
+
+## Bulk Banners [/banners/bulk]
+
+### Create or update banners in bulk [POST]
+
+Creates and updates several banners in one request. An item with an `id` updates that banner; an item without one creates a new banner. All items are saved together: if one fails, none are saved.
+
+> **NOTE:** Bulk items send the image as `image_path`, not `image`. When an item updates a banner, `link` and `expires_at` are cleared if the item leaves them out, while `order` only changes when it is sent. Items may swap `order` values with each other in the same request.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|banners|array|`Required` At least one item|
+|banners.*.id|integer|`Optional` ID of the banner to update. Leave it out to create a banner|
+|banners.*.image_path|string|`Required` Image URL hosted on Kangaroo Rewards. max: 255|
+|banners.*.publish_at|string|`Required` Date the banner starts showing. Same format and range as in Create a banner|
+|banners.*.expires_at|string|`Optional` Date the banner stops showing|
+|banners.*.language|integer|`Required` Language ID|
+|banners.*.link|string|`Optional` URL opened when the customer taps the banner|
+|banners.*.order|integer|`Optional` Display position, 0-99, unique per language|
+
+Example
+
+```
+POST /banners/bulk HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "banners": [
+    {
+      "id": 58,
+      "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+      "publish_at": "2025-01-08T05:00:00+00:00",
+      "language": 1,
+      "order": 1
+    },
+    {
+      "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1732702576_6746f1706acd5.jpg",
+      "link": "https://www.example.com/new-menu",
+      "publish_at": "2025-02-01T05:00:00+00:00",
+      "expires_at": "2025-03-01T04:59:59+00:00",
+      "language": 1,
+      "order": 0
+    }
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "banners": [
+                {
+                  "id": 58,
+                  "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+                  "publish_at": "2025-01-08T05:00:00+00:00",
+                  "language": 1,
+                  "order": 1
+                },
+                {
+                  "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1732702576_6746f1706acd5.jpg",
+                  "link": "https://www.example.com/new-menu",
+                  "publish_at": "2025-02-01T05:00:00+00:00",
+                  "expires_at": "2025-03-01T04:59:59+00:00",
+                  "language": 1,
+                  "order": 0
+                }
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 58,
+              "type": 1,
+              "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+              "link": null,
+              "order": 1,
+              "created_at": "2025-01-06T19:28:53+00:00",
+              "publish_at": "2025-01-08T05:00:00+00:00",
+              "expires_at": null,
+              "language": {
+                "id": 1,
+                "abbreviation": "en",
+                "name": "English"
+              },
+              "archived": false
+            },
+            {
+              "id": 59,
+              "type": 1,
+              "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1732702576_6746f1706acd5.jpg",
+              "link": "https://www.example.com/new-menu",
+              "order": 0,
+              "created_at": "2025-01-20T14:02:11+00:00",
+              "publish_at": "2025-02-01T05:00:00+00:00",
+              "expires_at": "2025-03-01T04:59:59+00:00",
+              "language": {
+                "id": 1,
+                "abbreviation": "en",
+                "name": "English"
+              },
+              "archived": false
+            }
+          ]
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Not found",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "banners.1.order": [
+            "Another banner in this language already has this order."
+          ]
+        }
+
+## Banner [/banners/{id}]
+
++ Parameters
+    + id: 58 (number, required) - Banner identifier
+
+### Retrieve a banner [GET]
+
+Example
+
+```
+GET /banners/58 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+            Content-Type: application/json
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 58,
+            "type": 1,
+            "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+            "link": "https://www.example.com/summer-sale",
+            "order": 0,
+            "created_at": "2025-01-06T19:28:53+00:00",
+            "publish_at": "2025-01-08T05:00:00+00:00",
+            "expires_at": "2025-01-10T04:59:59+00:00",
+            "language": {
+              "id": 1,
+              "abbreviation": "en",
+              "name": "English"
+            },
+            "archived": false
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Resource not found",
+            "description": "Resource not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a banner [PUT]
+
+Updates only the attributes you send. Send `null` for `link`, `expires_at` or `order` to clear it.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|image|string|`Optional` Image URL hosted on Kangaroo Rewards. max: 255|
+|publish_at|string|`Optional` Date the banner starts showing. Same format and range as in Create a banner|
+|expires_at|string|`Optional` Date the banner stops showing|
+|language|integer|`Optional` Language ID|
+|link|string|`Optional` URL opened when the customer taps the banner|
+|order|integer|`Optional` Display position, 0-99, unique per language|
+
+Example
+
+```
+PUT /banners/58 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "expires_at": "2025-01-31T04:59:59+00:00",
+  "order": 2
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "expires_at": "2025-01-31T04:59:59+00:00",
+              "order": 2
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 58,
+            "type": 1,
+            "image_path": "https://www.kangaroorewards.com/photos/business/169/banners/medium/1736191724_677c2eecbb3d5.png",
+            "link": "https://www.example.com/summer-sale",
+            "order": 2,
+            "created_at": "2025-01-06T19:28:53+00:00",
+            "publish_at": "2025-01-08T05:00:00+00:00",
+            "expires_at": "2025-01-31T04:59:59+00:00",
+            "language": {
+              "id": 1,
+              "abbreviation": "en",
+              "name": "English"
+            },
+            "archived": false
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "image": [
+            "The image format is invalid."
+          ]
+        }
+
+### Delete a banner [DELETE]
+
+Example
+
+```
+DELETE /banners/58 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+            Content-Type: application/json
+
++ Response 204
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Resource not found",
+            "description": "Resource not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
