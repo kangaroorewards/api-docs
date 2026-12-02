@@ -1,165 +1,170 @@
-# Call to actions
+# Group Call to Actions
 
-## Call to actions [/call-to-actions{?page}]
+A call to action rewards customers with points when they do something specific, such as following the business on social media or completing their profile. Each action can be set up once per business.
 
-### List all call to actions [GET]
+**Actions**
 
-Returns a list of call to actions
+|action_id|Action|
+|-----|----|
+|3|Check in at the store|
+|4|Follow on Facebook|
+|5|Complete the customer profile|
+|6|Follow on Twitter|
+|7|Follow on Instagram|
+|8|Follow on TikTok|
+
+## Call to Actions [/call-to-actions{?page,per_page,include,action_id,action_required,action_enabled}]
+
+### List call to actions [GET]
+
+Returns the business's active call to actions, newest first.
 
 **Query Parameters**
 
 |Name|Type|Description|
 |-----|----|-----------|
-|page|integer|`Optional.` Provide this to retrieve the next set of results for your original query. Default value page=1|
-|include|string|`Optional.` You can optionally include=action in your request.|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of call to actions per page. Default value 15; Maximum value 100|
+|include|string|`Optional.` Comma-separated: `action` adds the action's `id` and `name`; `social_media` adds the business's profile URL and icon for the social media actions|
 
-Examples
-```
-GET /call-to-actions HTTP/1.1
-Host: api.kangaroorewards.com
-Authorization: Bearer eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiIsImp0aSI6ImFmODNk
-X-Application-Key: eyXai0XD7SLLzaOeJW
-Accept: application/vnd.kangaroorewards.api.v1+json;
-Content-Type: application/json
-```
-
-Response Body
-```
-{
-	"data": [
-		{
-            "id": 498,
-            "enabled": 1,
-            "points": 10,
-            "result_freq": null,
-            "result_count": 1,
-            "action_freq": null,
-            "action_count": 1,
-            "action_duration_min": 0,
-            "action_duration_unit": null,
-            "conditions": null,
-            "action_id": 6,
-            "created_at": "2023-01-28T18:33:37+00:00"
-        },
-        {
-            "id": 499,
-            "enabled": 1,
-            "points": 10,
-            "result_freq": null,
-            "result_count": 1,
-            "action_freq": null,
-            "action_count": 1,
-            "action_duration_min": 0,
-            "action_duration_unit": null,
-            "conditions": null,
-            "action_id": 7,
-            "created_at": "2023-01-29T01:37:06+00:00"
-        }
-	],
-	"links": {
-		"first": "http://api.kangaroorewards.com/call-to-actions?page=1",
-		"last": null,
-		"prev": null,
-		"next": null
-	},
-	"meta": {
-		"current_page": 1,
-		"from": 1,
-		"path": "http://api.kangaroorewards.com/call-to-actions",
-		"per_page": 15,
-		"to": 2
-	}
-}
-```
 **Filtering**
 
-Supported Fields:
-- `action_id` - Filter by action id
-- `action_required` - Filter by action required
-- `action_enabled` - Filter by enabled
+Filters use the format `field=operator|value`. URL-encode the `|` as `%7C`.
 
-Operators:
-- `gt` - Greater Than
-- `gte` - Greater Than or Equal
-- `lt` - Less Than
-- `lte` - Less Than or Equal
-- `eq` - Equal
-- `in` - Match any value in the list. Separated by comma.
+|Field|Description|
+|-----|----|
+|action_id|Action ID|
+|action_required|Whether the action needs the customer to do something outside the app (the social media follows): `1` or `0`|
+|action_enabled|Active state. Use `action_enabled=eq%7Cfalse` to list deleted call to actions|
 
+Operators: `eq` (equal), `gt` (greater than), `gte` (greater than or equal), `lt` (less than), `lte` (less than or equal), `in` (any value in a comma-separated list).
+
+> **NOTE:** This list uses simple pagination: `meta` has no `total` or `last_page`. Keep requesting `links.next` until it is `null`.
+
+**Call to action attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Call to action ID|
+|enabled|boolean|`false` once deleted|
+|action_id|integer|Action (see the table above)|
+|points|integer|Points the customer earns|
+|result_count|integer|Maximum number of times a customer can be rewarded. `0` means unlimited|
+|result_freq|string|Period that `result_count` applies to: `hourly`, `daily`, `weekly`, `monthly` or `yearly`. `null` means for all time|
+|action_count|integer|Number of times the customer must do the action to be rewarded once|
+|action_freq|string|Period in which the `action_count` actions must happen: `hourly`, `daily`, `weekly`, `monthly` or `yearly`|
+|action_duration_min|integer|Minimum duration of the customer's action for it to count, in `action_duration_unit`. `0` means no minimum|
+|action_duration_unit|string|`minute`, `hour`, `day`, `week`, `month` or `year`|
+|conditions|object|For action 5: `requires`, the profile fields the customer must fill in. Otherwise `null`|
+|created_at|string|Creation date, ISO 8601|
+|action|object|With `include=action`: `id` and `name` of the action|
+|social_media|object|With `include=social_media`, for actions 4, 6, 7 and 8: `url` of the business's profile on that network and `icon`|
 
 Example
+
 ```
-GET /call-to-actions?action_id=eq%7C1
+GET /call-to-actions?include=action&action_id=in%7C4,7 HTTP/1.1
 Host: api.kangaroorewards.com
 Authorization: Bearer eyJ0eXAiOiJKV1QiLC
-Accept: application/vnd.kangaroorewards.api.v1+json;
 X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
 Content-Type: application/json
 ```
 
-Response Body
-```
-{
-	"data": [
-		{
-            "id": 481,
-            "enabled": 1,
-            "points": 100,
-            "result_freq": null,
-            "result_count": 0,
-            "action_freq": null,
-            "action_count": 1,
-            "action_duration_min": 0,
-            "action_duration_unit": null,
-            "conditions": null,
-            "action_id": 1,
-            "created_at": "2015-12-07T23:21:37+00:00"
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 473,
+              "enabled": true,
+              "points": 15,
+              "result_freq": null,
+              "result_count": 1,
+              "action_freq": null,
+              "action_count": 1,
+              "action_duration_min": 0,
+              "action_duration_unit": null,
+              "conditions": null,
+              "action_id": 7,
+              "created_at": "2025-06-04T20:50:49+00:00",
+              "action": {
+                "id": 7,
+                "name": "Follow on Instagram"
+              }
+            },
+            {
+              "id": 470,
+              "enabled": true,
+              "points": 15,
+              "result_freq": null,
+              "result_count": 1,
+              "action_freq": null,
+              "action_count": 1,
+              "action_duration_min": 0,
+              "action_duration_unit": null,
+              "conditions": null,
+              "action_id": 4,
+              "created_at": "2025-06-04T20:50:49+00:00",
+              "action": {
+                "id": 4,
+                "name": "Follow on Facebook"
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/call-to-actions?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/call-to-actions?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/call-to-actions",
+            "per_page": 15,
+            "to": 2
+          }
         }
-	],
-	"links": {
-		"first": "https://api.kangaroorewards.com/call-to-actions?page=1",
-		"last": null,
-		"prev": null,
-		"next": null
-	},
-	"meta": {
-		"current_page": 1,
-		"from": 1,
-		"path": "https://api.kangaroorewards.com/call-to-actions",
-		"per_page": 15,
-		"to": 1
-	}
-}
-```
 
++ Response 400 (application/json)
 
-## Call to actions [/call-to-actions]
+        {
+          "error": {
+            "message": "The request is missing a required parameter, includes an invalid parameter value, or is otherwise malformed. Hint: check url parameters",
+            "description": "The request is missing a required parameter, includes an invalid parameter value, or is otherwise malformed. Hint: check url parameters",
+            "status_code": 400,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
 
-### Create a call to action [POST]
+### Create a call to action [POST /call-to-actions]
 
-A call to action is a single action where a customer earns points.
+Creates a call to action. An action that is already active for the business cannot be created again; update it instead.
 
-*Body parameters* common for all actions
-|Name|Type|Description|
-|-----|----|-----------|
-|action_id|number|Required. 3: Check-in, 4: Follow Facebook, 5: Complete user profile. 6: Follow Twitter, 7: Follow Instagram, 8: Follow Tiktok|
-|result_count|number|Optional. The maximum times to trigger the results. Default is 0, means unlimited.|
-|result_freq|string|Optional. The frequency with which the result should be repeated. In: hourly,daily,weekly,monthly,yearly.|
-|action_count|number|Optional. How many times the action should be taken for triggering the result. Default: 1|
-|action_freq|string|Optional. The frequency with which the event should be repeated. In: hourly,daily,weekly,monthly,yearly.|
-|action_duration_min|number|Optional. |
-|action_duration_unit|string|Optional. In:minute,hour,day,week,month,year|
-
-*Body parameters* specific for complete profile action
-All common +
+*Body parameters*
 
 |Name|Type|Description|
 |-----|----|-----------|
-|conditions.requires|array|Required when action_id is 5. Customer profiles need to be filled to reward the action.|
-|conditions.requires.*|string|Required when action_id is 5, In: first,last,birth_date,address,postal_code,consent,custom_field_1,custom_field_2,custom_field_3,custom_field_4,custom_field_5. |
+|action_id|integer|`Required` Action (see the table above)|
+|points|integer|`Required` Points the customer earns. 0-999999999|
+|result_count|integer|`Optional` Maximum number of times a customer can be rewarded, 0-255. Default `0` (unlimited)|
+|result_freq|string|`Optional` Period that `result_count` applies to: `hourly`, `daily`, `weekly`, `monthly` or `yearly`|
+|action_count|integer|`Optional` Number of times the customer must do the action to be rewarded once, 1-255. Default `1`|
+|action_freq|string|`Optional` Period in which the `action_count` actions must happen: `hourly`, `daily`, `weekly`, `monthly` or `yearly`|
+|action_duration_min|integer|`Optional` Minimum duration of the customer's action for it to count. Minimum 1|
+|action_duration_unit|string|`Required` with `action_duration_min`: `minute`, `hour`, `day`, `week`, `month` or `year`|
+|conditions.requires|array|`Required` for action 5. Profile fields the customer must fill in: `first`, `last`, `birth_date`, `address`, `postal_code`, `consent`, `custom_field_1` to `custom_field_5`|
 
-
-Example create follow facebook action
+Example: follow on Facebook
 
 ```
 POST /call-to-actions HTTP/1.1
@@ -171,11 +176,12 @@ Content-Type: application/json
 
 {
   "action_id": 4,
-  "points" : 15,
+  "points": 15,
   "result_count": 1
 }
 ```
-Example create complete profile action
+
+Example: complete the profile
 
 ```
 POST /call-to-actions HTTP/1.1
@@ -187,48 +193,143 @@ Content-Type: application/json
 
 {
   "action_id": 5,
-  "points" : 15,
-  "result_count": 1
-  "conditions":
-      {
-        "requires": [
-            "first",
-            "last",
-            "birth_date",
-            "address",
-            "postal_code",
-            "consent",
-            "custom_field_1",
-            "custom_field_2"
-        ]
-      }
+  "points": 25,
+  "result_count": 1,
+  "conditions": {
+    "requires": ["first", "last", "birth_date", "postal_code"]
+  }
 }
 ```
-### Update a call to action [PATCH]
 
-*Body parameters* common for all actions
-|Name|Type|Description|
-|-----|----|-----------|
-|result_count|number|Optional. The maximum times to trigger the results. Default is 0, means unlimited.|
-|result_freq|string|Optional. The frequency with which the result should be repeated. In: hourly,daily,weekly,monthly,yearly.|
-|action_count|number|Optional. How many times the action should be taken for triggering the result. Default: 1|
-|action_freq|string|Optional. The frequency with which the event should be repeated. In: hourly,daily,weekly,monthly,yearly.|
-|action_duration_min|number|Optional. |
-|action_duration_unit|string|Optional. In:minute,hour,day,week,month,year|
++ Request (application/json)
+    + Headers
 
-*Body parameters* specific for complete profile action
-All common +
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
 
-|Name|Type|Description|
-|-----|----|-----------|
-|conditions.requires|array|Optional. when action_id is 5. Customer profiles need to be filled to reward the action.|
-|conditions.requires.*|string|Optional. when action_id is 5, In: first,last,birth_date,address,postal_code,consent,custom_field_1,custom_field_2,custom_field_3,custom_field_4,custom_field_5. |
+    + Body
 
+            {
+              "action_id": 5,
+              "points": 25,
+              "result_count": 1,
+              "conditions": {
+                "requires": ["first", "last", "birth_date", "postal_code"]
+              }
+            }
 
-Example update follow facebook action
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 475,
+            "enabled": true,
+            "points": 25,
+            "result_freq": null,
+            "result_count": 1,
+            "action_freq": null,
+            "action_count": 1,
+            "action_duration_min": 0,
+            "action_duration_unit": null,
+            "conditions": {
+              "requires": ["first", "last", "birth_date", "postal_code"]
+            },
+            "action_id": 5,
+            "created_at": "2025-12-02T15:10:44+00:00"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "action_id": [
+            "The action id has already been taken."
+          ]
+        }
+
+## Call to Action [/call-to-actions/{id}]
+
+`{id}` is the call to action ID. A deleted or unknown ID returns `404`; an ID of another business returns `403`.
+
++ Parameters
+    + id: 475 (number, required) - Call to action ID
+
+### Retrieve a call to action [GET]
+
+`include` works the same way as in List call to actions.
+
+Example
 
 ```
-PATCH /call-to-actions/108 HTTP/1.1
+GET /call-to-actions/475 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 475,
+            "enabled": true,
+            "points": 25,
+            "result_freq": null,
+            "result_count": 1,
+            "action_freq": null,
+            "action_count": 1,
+            "action_duration_min": 0,
+            "action_duration_unit": null,
+            "conditions": {
+              "requires": ["first", "last", "birth_date", "postal_code"]
+            },
+            "action_id": 5,
+            "created_at": "2025-12-02T15:10:44+00:00"
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "Resource not found",
+            "description": "Resource not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a call to action [PATCH]
+
+Updates only the fields you send. `action_id` cannot be changed. `PUT` works the same way.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|points|integer|`Optional` 0-999999999|
+|result_count|integer|`Optional` 0-255|
+|result_freq|string|`Optional` `hourly`, `daily`, `weekly`, `monthly` or `yearly`|
+|action_count|integer|`Optional` 1-255|
+|action_freq|string|`Optional` `hourly`, `daily`, `weekly`, `monthly` or `yearly`|
+|action_duration_min|integer|`Optional` Minimum 1|
+|action_duration_unit|string|`Optional` `minute`, `hour`, `day`, `week`, `month` or `year`|
+|conditions.requires|array|`Optional` For action 5 only: the profile fields the customer must fill in|
+
+Example
+
+```
+PATCH /call-to-actions/475 HTTP/1.1
 Host: api.kangaroorewards.com
 Authorization: Bearer eyJ0eXAiOiJKV1QiLC
 X-Application-Key: eyXai0XD7SLLzaOeJW
@@ -236,17 +337,63 @@ Accept: application/vnd.kangaroorewards.api.v1+json;
 Content-Type: application/json
 
 {
-  "points" : 200,
-  "result_count": 1
+  "points": 30
 }
 ```
 
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "points": 30
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 475,
+            "enabled": true,
+            "points": 30,
+            "result_freq": null,
+            "result_count": 1,
+            "action_freq": null,
+            "action_count": 1,
+            "action_duration_min": 0,
+            "action_duration_unit": null,
+            "conditions": {
+              "requires": ["first", "last", "birth_date", "postal_code"]
+            },
+            "action_id": 5,
+            "created_at": "2025-12-02T15:10:44+00:00"
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
 ### Delete a call to action [DELETE]
 
-Example Delete follow facebook action
+Deactivates the call to action: customers stop earning points for it. It can still be listed with `action_enabled=eq%7Cfalse`.
+
+Example
 
 ```
-DELETE /call-to-actions/108 HTTP/1.1
+DELETE /call-to-actions/475 HTTP/1.1
 Host: api.kangaroorewards.com
 Authorization: Bearer eyJ0eXAiOiJKV1QiLC
 X-Application-Key: eyXai0XD7SLLzaOeJW
@@ -254,5 +401,11 @@ Accept: application/vnd.kangaroorewards.api.v1+json;
 Content-Type: application/json
 ```
 
++ Request
+    + Headers
 
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
 
++ Response 204
