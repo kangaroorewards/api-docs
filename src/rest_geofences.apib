@@ -1,0 +1,300 @@
+# Group Geofences
+
+A geofence is a circular area around a location. Customers who enter or leave it can receive a geofenced campaign (see Campaigns, targeting criterion 88). A business can have up to 20 effectively active geofences: geofences that are not deleted and whose campaign, if any, is neither canceled nor expired.
+
+`{id}` is the geofence ID. A geofence that does not exist, was deleted or belongs to another business returns `403`.
+
+**Geofence attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Geofence ID|
+|title|string|Name of the geofence, unique for the business|
+|address|string|Address shown for the geofence|
+|latitude|number|Latitude of the center|
+|longitude|number|Longitude of the center|
+|radius|number|Radius in meters|
+|track|boolean|Whether customer entries and exits are tracked|
+|use_exact_address|boolean|Whether the center is the exact address|
+|active|boolean|`false` once deleted|
+|campaign_id|integer|ID of the linked geofenced campaign, or `null`|
+|status|string|`unassigned` (no campaign), `active`, `expired` (campaign expired) or `cancelled` (campaign canceled)|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+|campaign|object|With `includes=campaign`: the linked campaign, as in Retrieve a campaign|
+
+## Geofences [/geofences{?page,per_page,includes}]
+
+### List geofences [GET]
+
+Returns the business's geofences, newest first. `meta.geofence_statistics` shows how many more can be created.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of geofences per page. Default value 20; Maximum value 100|
+|includes|string|`Optional.` `campaign` adds the linked campaign. Note the parameter name: `includes`|
+
+**Geofence statistics**
+
+|Name|Description|
+|-----|----|
+|total_active|Geofences that are not deleted|
+|effectively_active|Geofences that count toward the limit|
+|max_allowed|Limit per business (20)|
+|remaining_slots|How many more can be created|
+|can_create_more|Whether another geofence can be created|
+|inactive_due_to_campaigns|Geofences whose campaign is canceled or expired|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 19,
+              "title": "Downtown store",
+              "address": "1060 Boulevard Robert-Bourassa, Montreal",
+              "latitude": 45.4985,
+              "longitude": -73.5674,
+              "radius": 200,
+              "track": true,
+              "use_exact_address": true,
+              "active": true,
+              "campaign_id": 111790,
+              "status": "active",
+              "created_at": "2026-10-10T11:53:48+00:00",
+              "updated_at": "2026-10-10T12:12:00+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/geofences?page=1",
+            "last": "https://api.kangaroorewards.com/geofences?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/geofences",
+            "per_page": 20,
+            "to": 1,
+            "total": 1,
+            "geofence_statistics": {
+              "total_active": 1,
+              "effectively_active": 1,
+              "max_allowed": 20,
+              "remaining_slots": 19,
+              "can_create_more": true,
+              "inactive_due_to_campaigns": 0
+            }
+          }
+        }
+
+### Create a geofence [POST /geofences]
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|title|string|`Required` max: 255 characters. Unique among the business's geofences|
+|latitude|number|`Required` -90 to 90|
+|longitude|number|`Required` -180 to 180|
+|radius|number|`Required` Radius in meters, 1-99999|
+|address|string|`Optional` max: 150 characters|
+|track|boolean|`Optional` Track customer entries and exits|
+|use_exact_address|boolean|`Optional` The center is the exact address|
+|campaign_id|integer|`Optional` A geofenced campaign of the business to link (not a draft, not canceled)|
+
+When the business already has 20 effectively active geofences, the request returns `422` on `title`.
+
+Example
+
+```
+POST /geofences HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "title": "Downtown store",
+  "address": "1060 Boulevard Robert-Bourassa, Montreal",
+  "latitude": 45.4985,
+  "longitude": -73.5674,
+  "radius": 200,
+  "track": true,
+  "use_exact_address": true
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "title": "Downtown store",
+              "address": "1060 Boulevard Robert-Bourassa, Montreal",
+              "latitude": 45.4985,
+              "longitude": -73.5674,
+              "radius": 200,
+              "track": true,
+              "use_exact_address": true
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 20,
+            "title": "Downtown store",
+            "address": "1060 Boulevard Robert-Bourassa, Montreal",
+            "latitude": 45.4985,
+            "longitude": -73.5674,
+            "radius": 200,
+            "track": true,
+            "use_exact_address": true,
+            "active": true,
+            "campaign_id": null,
+            "status": "unassigned",
+            "created_at": "2026-12-03T14:02:11+00:00",
+            "updated_at": "2026-12-03T14:02:11+00:00"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "title": [
+            "Maximum of 20 active geofences allowed per business. You currently have 20 effectively active geofences."
+          ]
+        }
+
+## Geofence [/geofences/{id}]
+
++ Parameters
+    + id: 20 (number, required) - Geofence ID
+
+### Retrieve a geofence [GET]
+
+Add `?includes=campaign` to include the linked campaign.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 20,
+            "title": "Downtown store",
+            "address": "1060 Boulevard Robert-Bourassa, Montreal",
+            "latitude": 45.4985,
+            "longitude": -73.5674,
+            "radius": 200,
+            "track": true,
+            "use_exact_address": true,
+            "active": true,
+            "campaign_id": null,
+            "status": "unassigned",
+            "created_at": "2026-12-03T14:02:11+00:00",
+            "updated_at": "2026-12-03T14:02:11+00:00"
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a geofence [PATCH]
+
+Updates the title, radius or address; send at least one of them. The location (`latitude`, `longitude`) cannot be changed: delete the geofence and create a new one instead. `PUT` behaves the same way.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|title|string|`Optional` max: 255 characters, unique among the business's geofences|
+|radius|number|`Optional` Radius in meters|
+|address|string|`Optional` max: 150 characters. Letters, numbers, spaces and `" ' _ . - , & # $ !`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "radius": 300
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 20,
+            "title": "Downtown store",
+            "radius": 300,
+            "...": "all other geofence attributes"
+          }
+        }
+
+### Delete a geofence [DELETE]
+
+Deletes the geofence and stops tracking it. **The linked campaign, if any, is canceled.**
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
+## Geofence Tracking [/geofences/{id}/toggle]
+
++ Parameters
+    + id: 20 (number, required) - Geofence ID
+
+### Turn geofence tracking on or off [PATCH]
+
+Switches `track`: turns tracking off when it is on, and on when it is off. No body is needed.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
