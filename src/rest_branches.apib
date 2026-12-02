@@ -3,7 +3,9 @@
 
 # Group Branches
 
-### GET /branches
+## Branches [/branches{?page,per_page,include}]
+
+### List branches [GET]
 
 This endpoint retrieves a list of all physical branches associated with the business. By default, virtual branches are excluded from the response. 
 To include virtual branches in the result, use the `include` parameter.
@@ -68,6 +70,553 @@ Content-Type: application/json
 + Response 200 (application/json)
     + Attributes
         - data (array[Branch Base])
+
+### Create a branch [POST]
+
+Creates a branch for the business. The response is the full branch, as returned by Retrieve a branch.
+
+> **NOTE:** A business can only have as many active branches as its plan allows. When the limit is reached, this endpoint returns `403` with the message "You have reached the limit of branches you can create. Please contact your account manager."
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|name|string|`Required` Branch name. 1-100 characters|
+|email|string|`Required` Branch email address|
+|phone|string|`Required` Branch phone number|
+|phone_country_code|string|`Required` Country of the phone number. ISO 3166-1 alpha-2 code, e.g. `CA`|
+|phone_ext|string|`Optional` Phone extension. max: 4 characters|
+|website|string|`Optional` Branch website URL. max: 100 characters|
+|category_id|integer|`Required` Business category ID (see Business categories below)|
+|default_language_id|integer|`Required` Language used by default for this branch (1 - English, 2 - French, 3 - Spanish, ...)|
+|customer_languages|array|`Required` Language IDs customers can choose for this branch, e.g. `[1, 2]`|
+|sync_branch_languages|boolean|`Optional` When `true`, `customer_languages` is applied to every branch of the business|
+|is_ecom|boolean|`Optional` `true` for an online (e-commerce) branch. Default `false`|
+|address|object|`Required` Branch address|
+|address.formatted|string|`Required` Full address as displayed, e.g. `1060 Boulevard Robert-Bourassa, Montreal, QC, Canada`|
+|address.route|string|`Required` Street name|
+|address.street_number|string|`Optional` Street number|
+|address.city|string|`Required` City|
+|address.region|string|`Required` Province or state|
+|address.postal_code|string|`Optional` Postal or ZIP code|
+|address.country_code|string|`Required` ISO 3166-1 alpha-2 country code|
+|address.lat|number|`Required` Latitude|
+|address.lng|number|`Required` Longitude|
+|opening_hours|array|`Optional` Exactly 7 entries, one per day, starting with Sunday (index 0) and ending with Saturday (index 6). An open day is `{"start": "09:00", "end": "17:00"}` in 24-hour `HH:MM`; a closed day is `{}` or `null`|
+|logo|object|`Optional` Branch logo URLs: `original`, `large`, `medium` and `thumbnail`, all required when `logo` is sent. When omitted, the default branch's logo is used|
+|cover|object|`Optional` Cover image URLs: `original`, `large`, `medium` and `thumbnail`, all required when `cover` is sent|
+|languages|array|`Optional` Branch name and website per language|
+|languages.*.id|integer|`Required` Language ID|
+|languages.*.name|string|`Required` Branch name in that language. 1-100 characters|
+|languages.*.website|string|`Optional` Branch website in that language. max: 100 characters|
+
+**Business categories**
+
+|id|Category|
+|-----|----|
+|1|Cafes & Restaurants|
+|2|Services|
+|3|Bars|
+|4|Grocery Stores|
+|5|Boutiques|
+|6|Beauty & Lifestyle|
+|7|Electronics|
+|8|Entertainment|
+|9|Finance|
+|10|E-Wallet|
+|11|E-Com|
+|12|Transport|
+|13|Travel|
+|14|Shopping|
+|15|Charity|
+|16|General Practitioner|
+|17|Health & Wellness|
+|18|Hospitals, Medical Centers, Medical Labs|
+|19|Medical Equipment|
+|20|Obstetrician & Gynecologist|
+|21|Optical|
+|22|Pharmacies|
+|23|Physiotherapist|
+|24|Surgeon & Specialists|
+|25|Automotive, Equipment & Transportation|
+|26|Custom Brokers|
+|27|Educational|
+|28|Fashion & Retail|
+|29|Financial Services|
+|30|Marketing & Advertising|
+|31|Corporate Services|
+|51|E-Com (Apparel and Accessories)|
+|52|E-Com (Automotive)|
+|53|E-Com (Electronics)|
+|54|E-Com (Food and Beverage)|
+|55|E-Com (Jewelry)|
+|56|E-Com (Home and Garden)|
+|57|E-Com (Hardware and Home Improvement)|
+|58|E-Com (Health and Beauty)|
+|59|E-Com (Mass Market Retailer)|
+|60|E-Com (Office Supplies)|
+|61|E-Com (Specialty)|
+|62|E-Com (Sporting Goods)|
+|63|E-Com (Toys and Hobbies)|
+|99|Other|
+
+Example
+
+```
+POST /branches HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "name": "Retrorant (Gauchetiere)",
+  "email": "gauchetiere@retrorant.com",
+  "phone": "5145550123",
+  "phone_country_code": "CA",
+  "website": "https://www.retrorant.com",
+  "category_id": 1,
+  "default_language_id": 1,
+  "customer_languages": [1, 2],
+  "address": {
+    "formatted": "1060 Boulevard Robert-Bourassa, Montreal, QC H3B 4V3, Canada",
+    "street_number": "1060",
+    "route": "Boulevard Robert-Bourassa",
+    "city": "Montreal",
+    "region": "Quebec",
+    "postal_code": "H3B 4V3",
+    "country_code": "CA",
+    "lat": 45.4985,
+    "lng": -73.5674
+  },
+  "opening_hours": [
+    {},
+    {"start": "09:00", "end": "17:00"},
+    {"start": "09:00", "end": "17:00"},
+    {"start": "09:00", "end": "17:00"},
+    {"start": "09:00", "end": "17:00"},
+    {"start": "09:00", "end": "21:00"},
+    {"start": "10:00", "end": "16:00"}
+  ],
+  "languages": [
+    {"id": 2, "name": "Retrorant (Gauchetière)", "website": "https://www.retrorant.com/fr"}
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9c1f45da30fe2865c66d9cc",
+            "name": "Retrorant (Gauchetiere)",
+            "website": "https://www.retrorant.com",
+            "web_site": "https://www.retrorant.com",
+            "email": "gauchetiere@retrorant.com",
+            "phone": {
+              "number": "5145550123",
+              "extension": "",
+              "country_code": "CA",
+              "national_format": "5145550123",
+              "intl_format": "5145550123"
+            },
+            "logo": {
+              "original": "https://www.kangaroorewards.com/photos/business/169/logo/1736191724_677c2eecbb3d5.png",
+              "large": "https://www.kangaroorewards.com/photos/business/169/logo/large/1736191724_677c2eecbb3d5.png",
+              "medium": "https://www.kangaroorewards.com/photos/business/169/logo/medium/1736191724_677c2eecbb3d5.png",
+              "thumbnail": "https://www.kangaroorewards.com/photos/business/169/logo/thumbnail/1736191724_677c2eecbb3d5.png"
+            },
+            "cover": {
+              "original": null,
+              "large": null,
+              "medium": null,
+              "thumbnail": null
+            },
+            "address": {
+              "formatted": "1060 Boulevard Robert-Bourassa, Montreal, QC H3B 4V3, Canada",
+              "street": "1060 Boulevard Robert-Bourassa",
+              "city": "Montreal",
+              "region": "Quebec",
+              "country": "Canada",
+              "postal_code": "H3B 4V3",
+              "lat": 45.4985,
+              "long": -73.5674
+            },
+            "default_language_id": 1,
+            "category_id": 1,
+            "virtual_branch_flag": false,
+            "is_ecom": false,
+            "has_integration": false,
+            "default": false,
+            "opening_hours": [
+              {},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "21:00"},
+              {"start": "10:00", "end": "16:00"}
+            ],
+            "customer_languages": [1, 2],
+            "languages": [
+              {"id": 2, "name": "Retrorant (Gauchetière)", "website": "https://www.retrorant.com/fr"}
+            ]
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "You have reached the limit of branches you can create. Please contact your account manager.",
+            "description": "You have reached the limit of branches you can create. Please contact your account manager.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "email": [
+            "The email must be a valid email address."
+          ],
+          "address.city": [
+            "The address.city field is required when address is present."
+          ]
+        }
+
+## Branch [/branches/{id}]
+
+`{id}` is the branch ID returned by List branches (32 hexadecimal characters). An ID that does not exist or belongs to another business returns `403`.
+
++ Parameters
+    + id: `11ed2456d9c1f45da30fe2865c66d9cc` (string, required) - Branch ID
+
+### Retrieve a branch [GET]
+
+Returns one branch with all its details.
+
+**Branch attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|string|Branch ID|
+|name|string|Branch name|
+|website|string|Branch website. `web_site` holds the same value|
+|email|string|Branch email address|
+|phone|object|`number`, `extension`, `country_code`, `national_format` and `intl_format`|
+|logo|object|Logo URLs: `original`, `large`, `medium`, `thumbnail`. `logo_image` holds the same values|
+|cover|object|Cover image URLs: `original`, `large`, `medium`, `thumbnail`. `cover_photo` and `cover_image` hold the same values|
+|address|object|`formatted`, `street`, `city`, `region`, `country`, `postal_code`, `lat`, `long`|
+|default_language_id|integer|Default language of the branch|
+|category_id|integer|Business category ID|
+|is_ecom|boolean|Whether the branch is an online (e-commerce) branch|
+|virtual_branch_flag|boolean|Whether the branch is a virtual branch|
+|has_integration|boolean|Whether the branch is linked to a POS or e-commerce integration|
+|default|boolean|Whether this is the business's default branch|
+|opening_hours|array|7 entries from Sunday (index 0) to Saturday (index 6). `{}` means closed|
+|customer_languages|array|Language IDs customers can choose for this branch|
+|languages|array|Branch name and website per language: `id`, `name`, `website`|
+
+Example
+
+```
+GET /branches/11ed2456d9c1f45da30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9c1f45da30fe2865c66d9cc",
+            "name": "Retrorant (Gauchetiere)",
+            "website": "https://www.retrorant.com",
+            "web_site": "https://www.retrorant.com",
+            "email": "gauchetiere@retrorant.com",
+            "phone": {
+              "number": "5145550123",
+              "extension": "",
+              "country_code": "CA",
+              "national_format": "5145550123",
+              "intl_format": "5145550123"
+            },
+            "logo": {
+              "original": "https://www.kangaroorewards.com/photos/business/169/logo/1736191724_677c2eecbb3d5.png",
+              "large": "https://www.kangaroorewards.com/photos/business/169/logo/large/1736191724_677c2eecbb3d5.png",
+              "medium": "https://www.kangaroorewards.com/photos/business/169/logo/medium/1736191724_677c2eecbb3d5.png",
+              "thumbnail": "https://www.kangaroorewards.com/photos/business/169/logo/thumbnail/1736191724_677c2eecbb3d5.png"
+            },
+            "logo_image": {
+              "original": "https://www.kangaroorewards.com/photos/business/169/logo/1736191724_677c2eecbb3d5.png",
+              "large": "https://www.kangaroorewards.com/photos/business/169/logo/large/1736191724_677c2eecbb3d5.png",
+              "medium": "https://www.kangaroorewards.com/photos/business/169/logo/medium/1736191724_677c2eecbb3d5.png",
+              "thumbnail": "https://www.kangaroorewards.com/photos/business/169/logo/thumbnail/1736191724_677c2eecbb3d5.png"
+            },
+            "logo_image_2": {
+              "original": null,
+              "large": null,
+              "medium": null,
+              "thumbnail": null
+            },
+            "cover": {
+              "original": null,
+              "large": null,
+              "medium": null,
+              "thumbnail": null
+            },
+            "cover_photo": {
+              "original": null,
+              "large": null,
+              "medium": null,
+              "thumbnail": null
+            },
+            "cover_image": {
+              "original": null,
+              "large": null,
+              "medium": null,
+              "thumbnail": null
+            },
+            "address": {
+              "formatted": "1060 Boulevard Robert-Bourassa, Montreal, QC H3B 4V3, Canada",
+              "street": "1060 Boulevard Robert-Bourassa",
+              "city": "Montreal",
+              "region": "Quebec",
+              "country": "Canada",
+              "postal_code": "H3B 4V3",
+              "lat": 45.4985,
+              "long": -73.5674
+            },
+            "default_language_id": 1,
+            "category_id": 1,
+            "virtual_branch_flag": false,
+            "is_ecom": false,
+            "has_integration": false,
+            "default": false,
+            "opening_hours": [
+              {},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "17:00"},
+              {"start": "09:00", "end": "21:00"},
+              {"start": "10:00", "end": "16:00"}
+            ],
+            "customer_languages": [1, 2],
+            "languages": [
+              {"id": 2, "name": "Retrorant (Gauchetière)", "website": "https://www.retrorant.com/fr"}
+            ]
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a branch [PATCH]
+
+Updates only the fields you send. Takes the same body parameters as Create a branch, all optional. Inside `address`, `logo` and `cover`, the sub-fields marked required are still required when the object is sent. The response is the full updated branch.
+
+Example
+
+```
+PATCH /branches/11ed2456d9c1f45da30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "phone": "5145550199",
+  "opening_hours": [
+    {},
+    {"start": "08:00", "end": "18:00"},
+    {"start": "08:00", "end": "18:00"},
+    {"start": "08:00", "end": "18:00"},
+    {"start": "08:00", "end": "18:00"},
+    {"start": "08:00", "end": "22:00"},
+    {}
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "phone": "5145550199",
+              "opening_hours": [
+                {},
+                {"start": "08:00", "end": "18:00"},
+                {"start": "08:00", "end": "18:00"},
+                {"start": "08:00", "end": "18:00"},
+                {"start": "08:00", "end": "18:00"},
+                {"start": "08:00", "end": "22:00"},
+                {}
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9c1f45da30fe2865c66d9cc",
+            "name": "Retrorant (Gauchetiere)",
+            "phone": {
+              "number": "5145550199",
+              "extension": "",
+              "country_code": "CA",
+              "national_format": "5145550199",
+              "intl_format": "5145550199"
+            },
+            "opening_hours": [
+              {},
+              {"start": "08:00", "end": "18:00"},
+              {"start": "08:00", "end": "18:00"},
+              {"start": "08:00", "end": "18:00"},
+              {"start": "08:00", "end": "18:00"},
+              {"start": "08:00", "end": "22:00"},
+              {}
+            ],
+            "...": "all other branch attributes, as in Retrieve a branch"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "opening_hours": [
+            "The opening hours must contain 7 items."
+          ]
+        }
+
+### Replace a branch [PUT]
+
+Replaces the branch. Send every field marked `Required` in Create a branch. Optional fields that you leave out are reset: `opening_hours` is cleared and `is_ecom` becomes `false`. To change only some fields, use Update a branch (`PATCH`). The response is the full updated branch.
+
+Example
+
+```
+PUT /branches/11ed2456d9c1f45da30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "name": "Retrorant (Gauchetiere)",
+  "email": "gauchetiere@retrorant.com",
+  "phone": "5145550123",
+  "phone_country_code": "CA",
+  "category_id": 1,
+  "default_language_id": 1,
+  "customer_languages": [1, 2],
+  "address": {
+    "formatted": "1060 Boulevard Robert-Bourassa, Montreal, QC H3B 4V3, Canada",
+    "route": "Boulevard Robert-Bourassa",
+    "city": "Montreal",
+    "region": "Quebec",
+    "country_code": "CA",
+    "lat": 45.4985,
+    "lng": -73.5674
+  }
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": "11ed2456d9c1f45da30fe2865c66d9cc",
+            "name": "Retrorant (Gauchetiere)",
+            "...": "all other branch attributes, as in Retrieve a branch"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "category_id": [
+            "The category id field is required."
+          ]
+        }
+
+### Delete a branch [DELETE]
+
+Disables the branch. It no longer appears in List branches and can no longer be used, but its history (customers, transactions) is kept.
+
+Example
+
+```
+DELETE /branches/11ed2456d9c1f45da30fe2865c66d9cc HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
 
 # Data Structures
 
