@@ -987,6 +987,67 @@ When cancelling a points multiplier transaction, the parent transaction will als
 + Response 403 (application/json)
     + Attributes (Transactions Error 403)
 
+## Transaction Types [/transaction-types{?page,per_page}]
+
+### List transaction types [GET]
+
+Returns the transaction types (points and gift card transactions) with their names, in English. Use an `id` to filter a customer's transactions by `transaction_type` (see Customer Transactions). Uses simple pagination (no `total`).
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of types per page. Default value 100|
+
++ Parameters
+    + page: 1 (number, optional) - Page to return
+    + per_page: 100 (number, optional) - Number of types per page
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "name": "Offer Claimed",
+              "id": 2
+            },
+            {
+              "name": "Reward",
+              "id": 4
+            },
+            {
+              "name": "Redemption",
+              "id": 5
+            },
+            {
+              "name": "Offer Shared on FB",
+              "id": 15
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/transaction-types?page=1",
+            "last": null,
+            "prev": null,
+            "next": "https://api.kangaroorewards.com/transaction-types?page=2"
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/transaction-types?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/transaction-types",
+            "per_page": 4,
+            "to": 4
+          }
+        }
+
 # Data Structures
 
 ## Reward Amount Create(object)
