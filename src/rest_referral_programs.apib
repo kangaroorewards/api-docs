@@ -108,6 +108,8 @@ Response Body
 }
 ```
 
++ Parameters
+    + referral_program_id: 1056 (number, required) - Referral program ID
 
 + Request
     + Headers
@@ -171,6 +173,118 @@ Content-Type: application/json
 
 + Response 403 (application/json)
     + Attributes (Create Referral Error 403)
+
+### List the referrals of a referral program [GET /referral-programs/{id}/referrals{?referrer_customer,referred_customer,referral_start_date,referral_end_date,referral_status,sort,page,per_page}]
+
+Returns the referrals made under a referral program: who referred whom, what each earned, and the referral status. Newest first by default. A program of another business returns an empty list.
+
+This list uses simple pagination with 15 referrals per page: `meta` has no `total` or `last_page`, and `links.next` is `null` on the last page.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|referrer_customer|string|`Optional.` Search the referrer's first name, last name, email or phone, max: 250 characters|
+|referred_customer|string|`Optional.` Search the referred customer's first name, last name, email or phone, or the email or phone they were invited with, max: 250 characters|
+|referral_start_date|string|`Optional.` Referrals created on or after a date, with an operator, e.g. `gte%7C2026-11-01`|
+|referral_end_date|string|`Optional.` Referrals created on or before a date, with an operator, e.g. `lte%7C2026-11-30`|
+|referral_status|string|`Optional.` Status filter with an operator, e.g. `eq%7C2` or `in%7C1,2`|
+|sort[field]|string|`Optional.` `asc` or `desc`. Fields: `id`, `date`, `current_status`, `referee_earned`, `referer_earned`, `referee_earned_by_ratio`, `referer_earned_by_ratio`, `referee_earned_offers`, `referer_earned_offers`, e.g. `sort[date]=asc`|
+|page|integer|`Optional.` Page to return. Default value page=1|
+
+**Referral attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Referral ID|
+|referred_email_phone|string|Email or phone the customer was invited with|
+|referred_by|string|Username of the referrer|
+|referee_earned|integer|Points earned by the referred customer|
+|referer_earned|integer|Points earned by the referrer|
+|referee_earned_by_ratio|integer|Points earned by the referred customer as a ratio of the purchase, when the program uses a ratio|
+|referer_earned_by_ratio|integer|Points earned by the referrer as a ratio of the purchase|
+|referee_earned_offers|array|Offers given to the referred customer, as in Offers|
+|referer_earned_offers|array|Offers given to the referrer, as in Offers|
+|current_status|integer|`1` - pending, `2` - complete (the referred customer met the condition), `3` - expired|
+|created_at|string|When the referral was made, ISO 8601|
+|updated_at|string|Last change, ISO 8601|
+|referrer_customer|object|The referrer: `username`, `phone`, `email`, `first`, `last`|
+|referred_customer|object|The referred customer, same fields; the fields are `null` if they have not joined yet|
+
++ Parameters
+    + id: 2012 (number, required) - Referral program ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 324,
+              "referred_email_phone": "julie@example.com",
+              "referred_by": "512318850079",
+              "referee_earned": 5,
+              "referer_earned": 7,
+              "referee_earned_by_ratio": 0,
+              "referer_earned_by_ratio": 0,
+              "referee_earned_offers": [
+                {
+                  "id": 1561,
+                  "type": "discount_amount",
+                  "title": "$2 off your next visit",
+                  "discount_value": 2,
+                  "...": "all other offer attributes"
+                }
+              ],
+              "referer_earned_offers": [],
+              "current_status": 2,
+              "created_at": "2026-09-04T22:24:53+00:00",
+              "updated_at": "2026-09-04T22:25:12+00:00",
+              "referrer_customer": {
+                "username": "512318850079",
+                "phone": null,
+                "email": "marc@example.com",
+                "first": "Marc",
+                "last": "Gagnon"
+              },
+              "referred_customer": {
+                "username": "409921651126",
+                "phone": null,
+                "email": "julie@example.com",
+                "first": "Julie",
+                "last": "Tremblay"
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/referral-programs/2012/referrals?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/referral-programs/2012/referrals?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/referral-programs/2012/referrals",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "referral_status": [
+            "The selected referral status is invalid."
+          ]
+        }
 
 # Data Structures
 
