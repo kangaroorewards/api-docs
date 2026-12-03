@@ -566,6 +566,131 @@ Content-Type: application/json
     + Attributes (Offer Error 404)
 
 
+### List tier-targeted offers [GET /offers/tiers]
+
+Returns the business's active offers that target customer tiers, with their text in each language. The list is not paginated.
+
+**Response attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|tierOffers|array|The offers. Note the camelCase name|
+|tierOffers.*.offer_pk|integer|Offer ID|
+|tierOffers.*.offer_user_tiers|string|IDs of the targeted tiers, comma-separated (e.g. `"516,517"`)|
+|tierOffers.*.offer_languages|array|Offer text per language: `language_fk` (language ID), `offer_title`, `offer_description`, `offer_terms_conditions`, `offer_link`, `offer_product`|
+
+Example
+
+```
+GET /offers/tiers HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "tierOffers": [
+            {
+              "offer_pk": 2556,
+              "offer_user_tiers": "516",
+              "offer_languages": [
+                {
+                  "offer_language_pk": 2699,
+                  "offer_title": "Gold members: double points",
+                  "offer_description": "Earn double points on every visit this month.",
+                  "offer_terms_conditions": "",
+                  "offer_link": "",
+                  "offer_product": "",
+                  "rank_search": 3,
+                  "offer_fk": 2556,
+                  "language_fk": 1,
+                  "utc_created": "2026-06-04T19:24:06.000000Z",
+                  "utc_updated": "2026-06-04T19:24:06.000000Z",
+                  "timezone_mysql_fk": 244,
+                  "coupon_title": null,
+                  "coupon_description": null,
+                  "coupon_terms_conditions": null,
+                  "coupon_link": null,
+                  "coupon_available_at": null
+                }
+              ]
+            }
+          ]
+        }
+
+### List the tier perks of an offer [GET /offers/{id}/tier-perks]
+
+Returns the tier perks that give this offer to customers of a tier (see Tiers). The list is not paginated; it is empty when the offer is not a tier perk.
+
+**Tier perk attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Tier perk ID|
+|title|string|Tier perk title|
+|tier_id|integer|Tier that gets the perk|
+|offer_id|integer|The offer, for an offer perk|
+|redemption_id|integer|The reward, for a reward perk; otherwise `null`|
+|offer|object|`id` and `offer_languages` of the offer|
+|redemption|object|`id` and `reward_languages` of the reward, for a reward perk. `catalog_item` holds the same value|
+|enabled|boolean|Whether the perk is active|
+|is_expired|boolean|Whether the offer or reward has expired|
+|languages|array|Perk title per language|
+
++ Parameters
+    + id: 2556 (number, required) - Offer ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 88,
+              "title": "Gold members: double points",
+              "tier_id": 516,
+              "offer_id": 2556,
+              "redemption_id": null,
+              "offer": {
+                "id": 2556,
+                "offer_languages": [
+                  {
+                    "language_id": 1,
+                    "offer_title": "Gold members: double points"
+                  }
+                ]
+              },
+              "redemption": null,
+              "catalog_item": null,
+              "enabled": true,
+              "is_expired": false,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Gold members: double points"
+                }
+              ]
+            }
+          ]
+        }
+
 # Data Structures
 
 ## Offer (object)
