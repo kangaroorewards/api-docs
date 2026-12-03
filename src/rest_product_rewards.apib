@@ -5,7 +5,22 @@ The object name is: `product_rewards`
 
 # Group Product Rewards
 
-### GET /product-rewards
+A product reward gives a fixed number of points for each unit of a product that a customer buys. A category reward does the same for every product of a POS or e-commerce category (see Category Rewards). A product can have only one product reward.
+
+`{id}` is the product reward ID. A product reward of another business, or a deleted one, returns `403`; an unknown ID returns `404`.
+
+**Product reward attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Product reward ID|
+|points|integer|Points earned for each unit of the product|
+|published|integer|`1` - shown to customers, `0` - hidden|
+|product|object|With `relationships=product`: the product, with the same attributes as in Products|
+
+## Product Rewards [/product-rewards{?page,per_page,relationships,include,products.product_sku,products.product_title}]
+
+### List product rewards [GET]
 
 List Product Rewards.
 
@@ -16,7 +31,11 @@ List Product Rewards.
 |page|integer|`Optional.` Provide this to retrieve the next set of results for your original query. Default value page=1|
 |per_page|integer|`Optional.` Provide this to set the number of items in the page. Default value 15; Maximum value 100|
 |relationships|enum|`Optional.` You can optionally request that the response include the product object. To do so, specify relationships=product in your request.|
+|include|string|`Optional.` Comma-separated. `unpublished` - also return unpublished rewards and rewards of products that are not promoted; `disabled_products` - also return rewards of disabled products; `disabled` - also return deleted rewards|
 |products.product_sku|string|`Optional.` Filter products by SKU|
+|products.product_title|string|`Optional.` Filter by the product's English title, with the `eq` or `like` operator|
+
+By default, only published rewards of enabled, promoted products are returned, newest first.
 
 Example
 
@@ -34,7 +53,8 @@ Response Body
   "data": [
         {
             "id": 123,
-            "points": 300
+            "points": 300,
+            "published": 1
         }
     ]
 }
@@ -57,6 +77,7 @@ Response Body
     {
         "id": 123,
         "points": 300,
+        "published": 1,
         "product": {
             "id": 120348,
             "title": "Product Reward 1",
@@ -83,19 +104,470 @@ Accept: application/vnd.kangaroorewards.api.v1+json;
 Content-Type: application/json
 ```
 
+Example filter by product title
+
+The operator `like` translates to SQL `LIKE`; add `%` (URL-encoded `%25`) as a wildcard:
+products.product_title=like|%25Coffee%25
+
+```
+GET /product-rewards?products.product_title=like|%25Coffee%25 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
 + Request
     + Headers
 
             Authorization: Bearer <access_token>
             Accept: application/vnd.kangaroorewards.api.v1+json;
 
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 5909,
+              "points": 25,
+              "published": 1,
+              "product": {
+                "id": 11758,
+                "title": "Cold brew coffee",
+                "description": "",
+                "images": [],
+                "published": true,
+                "internal_sku": "",
+                "product_sku": "CB-500",
+                "external_product_id": "EXT0106",
+                "external_variant_id": "EXT0106",
+                "integration_id": 14,
+                "account_id": null,
+                "actual_price": 7,
+                "real_price": 7,
+                "enabled": 1,
+                "terms_conditions": "",
+                "link": "",
+                "product_languages": [
+                  {
+                    "language_id": 1,
+                    "title": "Cold brew coffee",
+                    "description": "",
+                    "terms_conditions": "",
+                    "link": "",
+                    "language": {
+                      "id": 1,
+                      "abbreviation": "en",
+                      "name": "English"
+                    }
+                  }
+                ]
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/product-rewards?page=1",
+            "last": "https://api.kangaroorewards.com/product-rewards?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/product-rewards",
+            "per_page": 15,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+### Create a product reward [POST]
+
+Creates a product reward. The product must be enabled and available at the business's branches (a branch admin can only use products of their branch), and must not already have a product reward.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|product_id|integer|`Required` Product ID (see Products)|
+|points|integer|`Required` Points earned for each unit, min: 0|
+|published|integer|`Required` `1` - shown to customers, `0` - hidden|
+
+Example
+
+```
+POST /product-rewards HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "product_id": 11758,
+  "points": 25,
+  "published": 1
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "product_id": 11758,
+              "points": 25,
+              "published": 1
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 5909,
+            "points": 25,
+            "published": 1
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "product_id": [
+            "\"Cold brew coffee\" already exists in A La Carte."
+          ]
+        }
+
+## Product Reward [/product-rewards/{id}{?relationships}]
+
 + Parameters
-     + relationships (string, optional) - Include relationships in the response. Example `relationships=product`
-        + Default: null
+    + id: 5909 (number, required) - Product reward ID
+
+### Retrieve a product reward [GET]
+
+Add `?relationships=product` to include the product.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
 
 + Response 200 (application/json)
-    + Attributes
-        - data (ProductRewards Base)
+
+        {
+          "data": {
+            "id": 5909,
+            "points": 25,
+            "published": 1
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "The requested information could not be found. Please verify your details and try again.",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a product reward [PATCH]
+
+Updates the fields you send, with the same rules as Create a product reward.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|product_id|integer|`Optional` Product ID|
+|points|integer|`Optional` min: 0|
+|published|integer|`Optional` `1` or `0`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "points": 30
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 5909,
+            "points": 30,
+            "published": 1
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "points": [
+            "The points must be at least 0."
+          ]
+        }
+
+### Delete a product reward [DELETE]
+
+Deletes the product reward. Customers stop earning its points.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
+## Category Rewards [/category-rewards{?category_name,page,per_page}]
+
+A category reward gives points for every product of a category from a connected POS or e-commerce integration (Shopify, Lightspeed, WooCommerce...). Create, update and delete them with Bulk update product and category rewards.
+
+**Category reward attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Category reward ID|
+|points|integer|Points earned (see `per_unit_spent`)|
+|category|object|`external_id` (category ID in the integration), `name`, `account_id` (integration account) and `integration_id`|
+|per_unit_spent|integer|`0` - `points` for each unit bought; `1` - `points` for each `amount_value` spent on the category's products|
+|amount_value|number|Amount for `per_unit_spent` = 1, e.g. `10` gives `points` for every 10 spent|
+
+### List category rewards [GET]
+
+Returns the business's category rewards, newest first. This list uses simple pagination: `meta` has no `total` or `last_page`, and `links.next` is `null` on the last page.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|category_name|string|`Optional.` Filter by category name with the `eq` or `like` operator, e.g. `like%7C%25Shirt%25`|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of category rewards per page. Default value 100; Maximum value 100|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 751,
+              "points": 2,
+              "category": {
+                "external_id": "165694584",
+                "name": "Outerwear",
+                "account_id": "87945797",
+                "integration_id": 22
+              },
+              "per_unit_spent": 1,
+              "amount_value": 10
+            },
+            {
+              "id": 716,
+              "points": 5,
+              "category": {
+                "external_id": "157338070",
+                "name": "Accessories",
+                "account_id": "87945797",
+                "integration_id": 22
+              },
+              "per_unit_spent": 0,
+              "amount_value": 1
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/category-rewards?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/category-rewards?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/category-rewards",
+            "per_page": 100,
+            "to": 2
+          }
+        }
+
+## Bulk Product and Category Rewards [/product-category-rewards/bulk]
+
+### Bulk update product and category rewards [PATCH]
+
+Creates, updates and deletes product rewards and category rewards in one request. All changes are applied together: if one fails, none is saved. Send only the lists you need.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|product_rewards.create|array|`Optional` Product rewards to create, each with `product_id`, `points` and `published` as in Create a product reward|
+|product_rewards.update|array|`Optional` Product rewards to update, each with its `id` and the fields to change (`product_id`, `points`, `published`)|
+|product_rewards.delete|array|`Optional` IDs of product rewards to delete|
+|category_rewards.create|array|`Optional` Category rewards to create, see below|
+|category_rewards.update|array|`Optional` Category rewards to update, each with its `id` and the fields to change|
+|category_rewards.delete|array|`Optional` IDs of category rewards to delete|
+
+A product can appear only once in `product_rewards.create` and `product_rewards.update` together, and a category (same `external_id`, `account_id` and `integration_id`) only once in the category lists.
+
+**Category reward fields**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|points|integer|`Required` on create. min: 0|
+|category.external_id|string|`Required` on create. Category ID in the integration, max: 255 characters|
+|category.name|string|`Required` on create. Category name, max: 255 characters|
+|category.account_id|string|`Required` on create. Account of a connected integration of the business|
+|category.integration_id|integer|`Required` on create. ID of a connected POS or e-commerce integration of the business|
+|per_unit_spent|integer|`Optional` `0` - points per unit (default), `1` - points per `amount_value` spent|
+|amount_value|number|`Required` on create. min: 0, up to 2 decimals|
+
+The response returns the created and updated rewards, and the IDs of the deleted ones.
+
+Example
+
+```
+PATCH /product-category-rewards/bulk HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "product_rewards": {
+    "create": [
+      {"product_id": 11758, "points": 25, "published": 1}
+    ],
+    "update": [
+      {"id": 5880, "points": 40}
+    ],
+    "delete": [5871]
+  },
+  "category_rewards": {
+    "create": [
+      {
+        "points": 2,
+        "per_unit_spent": 1,
+        "amount_value": 10,
+        "category": {
+          "external_id": "165694584",
+          "name": "Outerwear",
+          "account_id": "87945797",
+          "integration_id": 22
+        }
+      }
+    ],
+    "delete": [716]
+  }
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "product_rewards": {
+                "create": [
+                  {"product_id": 11758, "points": 25, "published": 1}
+                ],
+                "update": [
+                  {"id": 5880, "points": 40}
+                ],
+                "delete": [5871]
+              },
+              "category_rewards": {
+                "create": [
+                  {
+                    "points": 2,
+                    "per_unit_spent": 1,
+                    "amount_value": 10,
+                    "category": {
+                      "external_id": "165694584",
+                      "name": "Outerwear",
+                      "account_id": "87945797",
+                      "integration_id": 22
+                    }
+                  }
+                ],
+                "delete": [716]
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "product_rewards": [
+              {
+                "id": 5909,
+                "points": 25,
+                "published": 1
+              },
+              {
+                "id": 5880,
+                "points": 40,
+                "published": 1
+              }
+            ],
+            "category_rewards": [
+              {
+                "id": 751,
+                "points": 2,
+                "category": {
+                  "external_id": "165694584",
+                  "name": "Outerwear",
+                  "account_id": "87945797",
+                  "integration_id": 22
+                },
+                "per_unit_spent": 1,
+                "amount_value": 10
+              }
+            ],
+            "deleted": {
+              "product_reward_ids": [5871],
+              "category_reward_ids": [716]
+            }
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "category_rewards.create.0.category.integration_id": [
+            "The selected integration_id is invalid."
+          ]
+        }
 
 # Data Structures
 
