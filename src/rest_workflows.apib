@@ -401,6 +401,64 @@ Content-Type: application/json
 
 ## Workflow Resource [/workflows/{id}{?}]
 
+### Retrieve a workflow [GET]
+
+Returns one workflow. A workflow of another business returns `403`; a workflow that does not exist or was deleted returns `404`.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|include|string|`Optional.` Comma-separated: `triggers`, `actions`, `executions`, `translations` (grouped by locale, see Workflow Translations)|
+
++ Parameters
+    + id: 14 (required, number) - The unique ID of the workflow.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 14,
+            "name": "Completed profile",
+            "created_at": "2024-02-06T16:07:52+00:00",
+            "published_at": "2024-01-10T01:01:01+00:00",
+            "expires_at": "2028-12-14T01:01:01+00:00",
+            "never_expires_flag": false,
+            "published_at_local": "2024-01-09",
+            "expires_at_local": "2028-12-13",
+            "targeted_flag": 0,
+            "tiers": null,
+            "audience_filters": null,
+            "workflow_version": {
+              "id": 47,
+              "workflow_id": 14,
+              "external_workflow_revision_id": "000017-5a5",
+              "created_at": "2024-02-20T01:37:52.000000Z"
+            },
+            "created_by": {
+              "...": "the employee who created the workflow, or null"
+            }
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
 ### Update a workflow [PATCH]
 
 *Body parameters*
@@ -561,6 +619,480 @@ Content-Type: application/json
 + Response 403 (application/json)
     + Attributes (Workflows Error 403)
 
+
+## Workflow Executions [/workflows/{id}/executions{?page,include}]
+
+An execution is one run of a workflow for a customer. The execution endpoints return errors in the `errors` format below (see Workflows Error 403). A workflow of another business returns `403`; a workflow or execution that does not exist returns `404`.
+
+**Execution attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Execution ID|
+|created_at|string|Creation date, ISO 8601|
+|start_time|string|Start of the run, ISO 8601, or `null`|
+|end_time|string|End of the run, ISO 8601, or `null`|
+|state|integer|`1` - running, `2` - succeeded, `3` - failed, `4` - cancelled|
+|workflow|object|With `include=workflow`: the workflow, as in Retrieve a workflow|
+
+### List workflow executions [GET]
+
+Returns the workflow's executions, 15 per page. Uses simple pagination (no `total`).
+
++ Parameters
+    + id: 14 (required, number) - The unique ID of the workflow.
+    + page: 1 (optional, number) - Page to return
+    + include: workflow (optional, string) - Include the workflow
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 5120,
+              "created_at": "2024-02-20T01:40:12+00:00",
+              "start_time": "2024-02-20T01:40:12+00:00",
+              "end_time": "2024-02-20T01:40:15+00:00",
+              "state": 2
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/workflows/14/executions?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/workflows/14/executions?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/workflows/14/executions",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
++ Response 403 (application/json)
+    + Attributes (Workflows Error 403)
+
+## Workflow Execution [/workflows/{id}/executions/{execution}{?include}]
+
+### Retrieve a workflow execution [GET]
+
++ Parameters
+    + id: 14 (required, number) - The unique ID of the workflow.
+    + execution: 5120 (required, number) - The execution ID.
+    + include: workflow (optional, string) - Include the workflow
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 5120,
+            "created_at": "2024-02-20T01:40:12+00:00",
+            "start_time": "2024-02-20T01:40:12+00:00",
+            "end_time": "2024-02-20T01:40:15+00:00",
+            "state": 2
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "errors": [
+            {
+              "status": "404",
+              "title": "Not Found",
+              "detail": "Does not exists any resource with the specified identificator"
+            }
+          ]
+        }
+
+## Workflow Action Executions [/workflows/{id}/actions/{actionId}/executions{?page,include}]
+
+An action execution is one run of a single workflow action (step). `{actionId}` is the action ID (see the workflow's `actions`). Errors use the same format as Workflow Executions; an action that is not part of the workflow returns `403`.
+
+**Action execution attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Action execution ID|
+|created_at|string|Creation date, ISO 8601|
+|started_at|string|Start, ISO 8601, or `null`|
+|finished_at|string|End, ISO 8601, or `null`|
+|state|integer|`0` - unspecified, `1` - in progress, `2` - succeeded, `3` - failed, `4` - queued, `5` - validation failed, `6` - frequency limit reached, `7` - conditions not met|
+|workflow_action|object|With `include=workflow_action`: the action, as in the workflow's `actions`|
+
+### List action executions [GET]
+
+Returns the action's executions, 15 per page. Uses simple pagination (no `total`).
+
++ Parameters
+    + id: 14 (required, number) - The unique ID of the workflow.
+    + actionId: 35 (required, number) - The action ID.
+    + page: 1 (optional, number) - Page to return
+    + include: workflow_action (optional, string) - Include the action
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 20431,
+              "created_at": "2024-02-20T01:40:13+00:00",
+              "started_at": "2024-02-20T01:40:13+00:00",
+              "finished_at": "2024-02-20T01:40:14+00:00",
+              "state": 2
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/workflows/14/actions/35/executions?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/workflows/14/actions/35/executions?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/workflows/14/actions/35/executions",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
+## Workflow Action Execution [/workflows/{id}/actions/{actionId}/executions/{execution}{?include}]
+
+### Retrieve an action execution [GET]
+
++ Parameters
+    + id: 14 (required, number) - The unique ID of the workflow.
+    + actionId: 35 (required, number) - The action ID.
+    + execution: 20431 (required, number) - The action execution ID.
+    + include: workflow_action (optional, string) - Include the action
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 20431,
+            "created_at": "2024-02-20T01:40:13+00:00",
+            "started_at": "2024-02-20T01:40:13+00:00",
+            "finished_at": "2024-02-20T01:40:14+00:00",
+            "state": 2
+          }
+        }
+
+## Workflow Translations [/workflows/{workflow_id}/translations{?page,per_page}]
+
+Translations of a workflow's message actions into other languages. Each translation is one field of one action: `resource_name` is always `workflow_actions`, `resource_id` is the action ID, `field_name` is always `relations` and `sub_field_name` is the message field: `email_body`, `email_subject`, `sms_body`, `push_title`, `push_body`, `push_image_url` or `push_link`. Locales: `en`, `fr`, `es`, `pt`, `nl`, `ar`, `ku`, `it`.
+
+A workflow of another business returns `403` on create, update and delete.
+
+**Translation attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Translation ID|
+|locale|string|Language|
+|resource_name|string|`workflow_actions`|
+|field_name|string|`relations`|
+|sub_field_name|string|Message field|
+|resource_id|integer|Action ID|
+|value_key|string|`resource_name.resource_id.field_name.sub_field_name`, e.g. `workflow_actions.35.relations.sms_body`. The workflow's actions show it as `translation_value_key`|
+|value|string|Translated text. For `email_body`, the email HTML|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+
+### List workflow translations [GET]
+
+Returns the workflow's translations in every locale, 15 per page by default. Uses simple pagination (no `total`).
+
++ Parameters
+    + workflow_id: 14 (required, number) - The unique ID of the workflow.
+    + page: 1 (optional, number) - Page to return
+    + per_page: 15 (optional, number) - Number of translations per page
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 310,
+              "locale": "fr",
+              "resource_name": "workflow_actions",
+              "field_name": "relations",
+              "sub_field_name": "sms_body",
+              "resource_id": 35,
+              "value_key": "workflow_actions.35.relations.sms_body",
+              "value": "Merci d'avoir complété votre profil !",
+              "created_at": "2024-02-21T10:12:00+00:00",
+              "updated_at": "2024-02-21T10:12:00+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/workflows/14/translations?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/workflows/14/translations?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/workflows/14/translations",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
+### Create workflow translations [POST]
+
+The body is an array of translations. A translation that already exists (same action, field and locale) is skipped. Returns the translations that were created.
+
+*Body parameters (per item)*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|locale|string|`Required` One of the locales above|
+|resource_name|string|`Required` `workflow_actions`|
+|resource_id|integer|`Required` Action ID|
+|field_name|string|`Required` `relations`|
+|sub_field_name|string|`Required` Message field (see above)|
+|value|string|`Required` Translated text|
+
++ Parameters
+    + workflow_id: 14 (required, number) - The unique ID of the workflow.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            [
+              {
+                "locale": "fr",
+                "resource_name": "workflow_actions",
+                "resource_id": 35,
+                "field_name": "relations",
+                "sub_field_name": "sms_body",
+                "value": "Merci d'avoir complété votre profil !"
+              }
+            ]
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 310,
+              "locale": "fr",
+              "resource_name": "workflow_actions",
+              "field_name": "relations",
+              "sub_field_name": "sms_body",
+              "resource_id": 35,
+              "value_key": "workflow_actions.35.relations.sms_body",
+              "value": "Merci d'avoir complété votre profil !",
+              "created_at": "2024-02-21T10:12:00+00:00",
+              "updated_at": "2024-02-21T10:12:00+00:00"
+            }
+          ]
+        }
+
++ Response 422 (application/json)
+
+        {
+          "0.locale": [
+            "The selected 0.locale is invalid."
+          ]
+        }
+
+### Update workflow translations [PATCH]
+
+The body is an array. Each item finds an existing translation by `id` or by `value_key`, in its `locale`, and replaces its `value`. Items that match nothing are skipped. Returns the updated translations.
+
+*Body parameters (per item)*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|`Required` without `value_key`. Translation ID|
+|value_key|string|`Required` without `id`. Translation value key|
+|locale|string|`Required` Locale of the translation|
+|value|string|`Required` New text|
+
++ Parameters
+    + workflow_id: 14 (required, number) - The unique ID of the workflow.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            [
+              {
+                "value_key": "workflow_actions.35.relations.sms_body",
+                "locale": "fr",
+                "value": "Merci ! Votre profil est complet."
+              }
+            ]
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 310,
+              "locale": "fr",
+              "value_key": "workflow_actions.35.relations.sms_body",
+              "value": "Merci ! Votre profil est complet.",
+              "...": "all translation attributes"
+            }
+          ]
+        }
+
+## Workflow Translations by Locale [/workflows/{workflow_id}/translations/{locale}{?page,per_page}]
+
+### List a locale's translations [GET]
+
+Returns the workflow's translations in one locale. An unknown locale returns an empty list.
+
++ Parameters
+    + workflow_id: 14 (required, number) - The unique ID of the workflow.
+    + locale: fr (required, string) - Locale
+    + page: 1 (optional, number) - Page to return
+    + per_page: 15 (optional, number) - Number of translations per page
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 310,
+              "locale": "fr",
+              "value_key": "workflow_actions.35.relations.sms_body",
+              "value": "Merci d'avoir complété votre profil !",
+              "...": "all translation attributes"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/workflows/14/translations/fr?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/workflows/14/translations/fr?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/workflows/14/translations/fr",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
+### Update a locale's translations [PATCH]
+
+Same as Update workflow translations, for one locale: items need `id` or `value_key` and `value`, without `locale`.
+
++ Parameters
+    + workflow_id: 14 (required, number) - The unique ID of the workflow.
+    + locale: fr (required, string) - Locale
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            [
+              {
+                "id": 310,
+                "value": "Merci ! Votre profil est complet."
+              }
+            ]
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 310,
+              "locale": "fr",
+              "value": "Merci ! Votre profil est complet.",
+              "...": "all translation attributes"
+            }
+          ]
+        }
+
+### Delete a locale's translations [DELETE]
+
+Deletes all of the workflow's translations in this locale.
+
++ Parameters
+    + workflow_id: 14 (required, number) - The unique ID of the workflow.
+    + locale: fr (required, string) - Locale
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
 
 # Data Structures
 
