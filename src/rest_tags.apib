@@ -1,0 +1,209 @@
+# Group Tags
+
+Tags are labels that the business puts on customers, for example `VIP` or `Wholesale`. Tag IDs are used to target customers, for example by draws (rule 8) and campaigns (`customer_tags_list`), and customer imports can set tags.
+
+**Tag attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Tag ID|
+|name|string|Tag name, unique within the business|
+|abbreviation|string|Two-character short name, unique within the business|
+|color|string|Hex color, e.g. `#0000ff`|
+
+## Tags [/tags{?page,per_page}]
+
+### List tags [GET]
+
+Returns the business's tags, newest first. Deleted tags are not listed.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return, 1-999. Default value page=1|
+|per_page|integer|`Optional.` Number of tags per page. Default value 15; Maximum value 100|
+
++ Parameters
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Number of tags per page, maximum 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 397,
+              "name": "VIP",
+              "abbreviation": "VP",
+              "color": "#d4a017"
+            },
+            {
+              "id": 393,
+              "name": "Wholesale",
+              "abbreviation": "WS",
+              "color": "#0000ff"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/tags?page=1",
+            "last": "https://api.kangaroorewards.com/tags?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/tags",
+            "per_page": 15,
+            "to": 2,
+            "total": 2
+          }
+        }
+
+### Create a tag [POST /tags]
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|name|string|`Required` max: 255 characters, unique among the business's tags|
+|abbreviation|string|`Required` Exactly 2 characters, unique among the business's tags|
+|color|string|`Optional` Hex color `#RRGGBB`. Default value `#0000ff`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "name": "VIP",
+              "abbreviation": "VP",
+              "color": "#d4a017"
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 397,
+            "name": "VIP",
+            "abbreviation": "VP",
+            "color": "#d4a017"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "name": [
+            "The name has already been taken."
+          ],
+          "abbreviation": [
+            "The abbreviation must be at least 2 characters."
+          ],
+          "color": [
+            "The color format is invalid."
+          ]
+        }
+
+## Tag [/tags/{id}]
+
+`{id}` is the tag ID. A tag that does not exist returns `404`; a tag of another business returns `403`.
+
++ Parameters
+    + id: 397 (number, required) - Tag ID
+
+### Retrieve a tag [GET]
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 397,
+            "name": "VIP",
+            "abbreviation": "VP",
+            "color": "#d4a017"
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a tag [PUT]
+
+Send `name` and `abbreviation` (both required, same rules as Create a tag) and, optionally, `color`. `PATCH` behaves the same way.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "name": "VIP Gold",
+              "abbreviation": "VG",
+              "color": "#ffd700"
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 397,
+            "name": "VIP Gold",
+            "abbreviation": "VG",
+            "color": "#ffd700"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "abbreviation": [
+            "The abbreviation field is required."
+          ]
+        }
+
+### Delete a tag [DELETE]
+
+Deletes the tag. It is no longer listed, and its name and abbreviation can be used again.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
