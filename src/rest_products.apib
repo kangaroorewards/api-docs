@@ -3,6 +3,34 @@
 
 # Group Products
 
+Products that customers can buy at the business's branches. A product can have a product reward (see Product Rewards).
+
+`{id}` is the product ID. A deleted product returns `403`; an unknown ID returns `404`.
+
+**Product attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Product ID|
+|title|string|Title in English|
+|description|string|Description in English|
+|images|array|Image URLs: `original`, `large`, `medium`, `thumbnail` and `default`|
+|published|boolean|Whether the product is shown to customers (`promote_flag`)|
+|internal_sku|string|SKU saved in Kangaroo Rewards|
+|product_sku|string|SKU; for Lightspeed Retail products, the Lightspeed system SKU|
+|external_product_id|string|Product ID in the POS or e-commerce integration, for synced products only|
+|external_variant_id|string|Variant ID in the integration, for synced products only|
+|integration_id|integer|Integration the product was synced from, or `null`|
+|account_id|string|Integration account, or `null`|
+|actual_price|number|Actual price|
+|real_price|number|Real (selling) price|
+|enabled|integer|`1` - active|
+|terms_conditions|string|Terms and conditions in English|
+|link|string|External link in English|
+|product_languages|array|Title, description, terms and link per language|
+|product_branches|array|With `relationships=branches`: the branches where the product is available|
+|product_reward|object|With `relationships=product_reward`: the product reward (`id`, `points`, `published`), or `null`|
+
 ## Product [/products]
 
 ### Create product [POST]
@@ -12,7 +40,7 @@ Create product
 *Body parameters*
 |Name|Type|Description|
 |-----|----|-----------|
-|promote_flag|integer|`Optional` (0,1) Default 0|
+|promote_flag|integer|`Required` (0,1) `1` - published (shown to customers), `0` - hidden|
 |product_sku|string|`Optional` Product stock-keeping unit. Min: 3 characters, max: 100 characters|
 |product_actual_price|numeric|`Optional` Product actual price. Default 0|
 |product_real_price|numeric|`Optional` Product real price. Default 0|
@@ -25,10 +53,15 @@ Create product
 |available_at_branches.*.id|string|`Required` Branch ID|
 |product_languages|array|`Required` - At least English is required, language_id = 1|
 |product_languages.*.language_id|integer|`Required` - 1 - English, 2 - French, 3 - Spanish|
-|product_languages.*.product_title|string|`Required` - Product title in that language. max: 255|
-|product_languages.*.product_description|string|`Optional` - Product description in that language. max 500|
-|product_languages.*.product_terms_conditions|string|`Optional` - Product terms and conditions. max: 1000|
+|product_languages.*.product_title|string|`Required` - Product title in that language. min: 5, max: 255|
+|product_languages.*.product_description|string|`Optional` - Product description in that language. min: 5, max 500|
+|product_languages.*.product_terms_conditions|string|`Optional` - Product terms and conditions. min: 5, max: 1000|
 |product_languages.*.product_link|string,url|`Optional` - An external link for product. max: 100|
+|product_reward|object|`Optional` - Creates a product reward for the product (see Product Rewards)|
+|product_reward.points|integer|`Required` with `product_reward`. Points earned for each unit|
+|product_reward.published|integer|`Required` with `product_reward`. `1` - shown to customers, `0` - hidden|
+
+Image URLs must be hosted on Kangaroo Rewards (upload the images first).
 
 
 Example: Create product
@@ -154,14 +187,39 @@ Response Body
                     ]
             }
 
-+ Response 200 (application/json)
++ Response 201 (application/json)
     + Attributes
         - data (Product Base)
+
++ Response 422 (application/json)
+
+        {
+          "available_at_branches": [
+            "The available at branches field is required."
+          ],
+          "product_languages.0.product_title": [
+            "The product_languages.0.product_title must be at least 5 characters."
+          ]
+        }
 
 
 ### List all products [GET]
 
 List all products
+
+Without `page`, all the business's published products are returned in one response, with `cursor.count` instead of pagination. With `page`, the list is paginated, includes unpublished products, and can be searched and sorted.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Turns on pagination|
+|per_page|integer|`Optional.` With `page`: number of products per page. Default value 15; Maximum value 100|
+|search|string|`Optional.` With `page`: search in the product title, max: 500 characters|
+|sort[name]|string|`Optional.` With `page`: `asc` or `desc`|
+|sort[price]|string|`Optional.` With `page`: sort by real price, `asc` or `desc`|
+|sort[published]|string|`Optional.` With `page`: `asc` or `desc`|
+|relationships|string|`Optional.` With `page`: comma-separated, `branches` and/or `product_reward`|
 
 Example
 
@@ -225,6 +283,150 @@ Response Body
 + Response 200 (application/json)
     + Attributes
         - data (ProductsList Base)
+
+## Single Product [/products/{id}{?relationships}]
+
++ Parameters
+    + id: 11758 (number, required) - Product ID
+
+### Retrieve a product [GET]
+
+Add `?relationships=branches,product_reward` to include the branches where the product is available and its product reward.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 11758,
+            "title": "Cold brew coffee",
+            "description": "",
+            "images": [],
+            "published": true,
+            "internal_sku": "CB-500",
+            "product_sku": "CB-500",
+            "external_product_id": "EXT0106",
+            "external_variant_id": "EXT0106",
+            "integration_id": 14,
+            "account_id": null,
+            "actual_price": 7,
+            "real_price": 7,
+            "enabled": 1,
+            "terms_conditions": "",
+            "link": "",
+            "product_languages": [
+              {
+                "language_id": 1,
+                "title": "Cold brew coffee",
+                "description": "",
+                "terms_conditions": "",
+                "link": "",
+                "language": {
+                  "id": 1,
+                  "abbreviation": "en",
+                  "name": "English"
+                }
+              }
+            ],
+            "product_branches": [
+              {
+                "id": 54552,
+                "enabled": 1,
+                "branch": {
+                  "id": "11ec3c8bf9678c369800e2865c66d9cc",
+                  "name": "Downtown",
+                  "...": "all other branch attributes, as in Branches"
+                }
+              }
+            ],
+            "product_reward": {
+              "id": 5909,
+              "points": 25,
+              "published": 1
+            }
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "The requested information could not be found. Please verify your details and try again.",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a product [PUT]
+
+Updates the product, with the same rules as Create product; every field is optional.
+
+**Always send `available_at_branches`**: the product is removed from every branch that is not in the list, so a request without it removes the product from all branches.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|promote_flag|integer|`Optional` (0,1)|
+|product_sku|string|`Optional` min: 3, max: 100 characters|
+|product_actual_price|numeric|`Optional` min: 0|
+|product_real_price|numeric|`Optional` min: 0|
+|images|array|`Optional` Up to 4 items, as in Create product. Replaces the current images|
+|available_at_branches|array|`Optional` but see above. Branches where the product is available: `[{"id": "<branch ID>"}]`|
+|product_languages|array|`Optional` Text per language, as in Create product|
+|product_reward|object|`Optional` `points` and `published`. Add `id` (the product's own product reward) to update it; without `id`, a product reward is created if the product has none|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "product_real_price": 6.5,
+              "available_at_branches": [
+                {"id": "11ec3c8bf9678c369800e2865c66d9cc"}
+              ],
+              "product_reward": {
+                "id": 5909,
+                "points": 30,
+                "published": 1
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 11758,
+            "title": "Cold brew coffee",
+            "real_price": 6.5,
+            "...": "all other product attributes"
+          }
+        }
+
+### Delete a product [DELETE]
+
+Deletes the product. It is no longer available to customers.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
 
 
 # Data Structures
