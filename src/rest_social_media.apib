@@ -1,0 +1,213 @@
+# Group Social Media
+
+The business's social media pages. They are shown to customers in the business's apps and pages.
+
+For Facebook, Twitter, Instagram and TikTok, the business can also give points to customers who follow the page (`points_on_follow`). A customer gets these points once. Each of these rewards is a call to action (see Call to Actions): follow on Facebook (4), Twitter (6), Instagram (7) and TikTok (8).
+
+**Platforms**
+
+`facebook`, `twitter`, `instagram`, `tiktok`, `youtube`, `trip_advisor`, `linkedin`, `google_reviews`, `pinterest`, `snapchat`, `yelp`, `foursquare`, `google_plus` and `yellow_pages`.
+
+**Platform attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|platform|string|Platform key|
+|enabled|boolean|Whether the business has a page on this platform (`true` when `url` is set)|
+|url|string|Page URL, or `null`|
+|points_on_follow|integer|Only for `facebook`, `twitter`, `instagram` and `tiktok`: points given to a customer who follows the page, or `null` when following is not rewarded|
+
+## Social Media [/social-media]
+
+### List social media [GET]
+
+Returns every platform, in the order above, with the business's page and follow reward.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "platform": "facebook",
+              "enabled": true,
+              "url": "https://www.facebook.com/examplecoffee",
+              "points_on_follow": 50
+            },
+            {
+              "platform": "twitter",
+              "enabled": false,
+              "url": null,
+              "points_on_follow": null
+            },
+            {
+              "platform": "instagram",
+              "enabled": true,
+              "url": "https://www.instagram.com/examplecoffee",
+              "points_on_follow": null
+            },
+            {
+              "platform": "tiktok",
+              "enabled": false,
+              "url": null,
+              "points_on_follow": null
+            },
+            {
+              "platform": "youtube",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "trip_advisor",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "linkedin",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "google_reviews",
+              "enabled": true,
+              "url": "https://g.page/r/examplecoffee/review"
+            },
+            {
+              "platform": "pinterest",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "snapchat",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "yelp",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "foursquare",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "google_plus",
+              "enabled": false,
+              "url": null
+            },
+            {
+              "platform": "yellow_pages",
+              "enabled": false,
+              "url": null
+            }
+          ]
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update social media [PUT]
+
+Replaces the business's social media. Send **all 14 platforms**: a platform that is left out returns `422`. The response is the full list, as in List social media (shortened in the example below).
+
+*Body parameters*, for each platform key
+
+|Name|Type|Description|
+|-----|----|-----------|
+|{platform}|object|`Required`|
+|{platform}.enabled|boolean|`Required` `false` removes the page: its URL is cleared|
+|{platform}.url|string|`Optional` Page URL, max: 200 characters. Required when `enabled` is `true`|
+|{platform}.points_on_follow|integer|`Optional` Only for `facebook`, `twitter`, `instagram` and `tiktok`: points for following the page, 1-100000. Left out or `null`, or with `enabled` set to `false`, following is no longer rewarded. Sending it for another platform returns `422`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "facebook": {
+                "enabled": true,
+                "url": "https://www.facebook.com/examplecoffee",
+                "points_on_follow": 50
+              },
+              "twitter": { "enabled": false },
+              "instagram": {
+                "enabled": true,
+                "url": "https://www.instagram.com/examplecoffee"
+              },
+              "tiktok": { "enabled": false },
+              "youtube": { "enabled": false },
+              "trip_advisor": { "enabled": false },
+              "linkedin": { "enabled": false },
+              "google_reviews": {
+                "enabled": true,
+                "url": "https://g.page/r/examplecoffee/review"
+              },
+              "pinterest": { "enabled": false },
+              "snapchat": { "enabled": false },
+              "yelp": { "enabled": false },
+              "foursquare": { "enabled": false },
+              "google_plus": { "enabled": false },
+              "yellow_pages": { "enabled": false }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "platform": "facebook",
+              "enabled": true,
+              "url": "https://www.facebook.com/examplecoffee",
+              "points_on_follow": 50
+            },
+            {
+              "platform": "twitter",
+              "enabled": false,
+              "url": null,
+              "points_on_follow": null
+            },
+            {
+              "platform": "instagram",
+              "enabled": true,
+              "url": "https://www.instagram.com/examplecoffee",
+              "points_on_follow": null
+            },
+            {
+              "platform": "youtube",
+              "enabled": false,
+              "url": null
+            }
+          ]
+        }
+
++ Response 422 (application/json)
+
+        {
+          "linkedin": [
+            "The linkedin field is required."
+          ],
+          "youtube.points_on_follow": [
+            "The points_on_follow is not allowed for this platform."
+          ]
+        }
