@@ -1,0 +1,109 @@
+# Group Partner Rewards
+
+Partner rewards are rewards fulfilled by a partner of the business. When a customer redeems one, the redemption waits until the business fulfills or cancels it.
+
+## Partner Reward Redemptions [/partner-rewards{?start_date,end_date,partner_reward_status,page,per_page}]
+
+### List partner reward redemptions [GET]
+
+Returns the partner reward redemptions made at the business's branches in a date range, newest first. Without dates, only today's redemptions are returned.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|start_date|string|`Optional.` First day, format `YYYY-MM-DD HH:MM:SS` (the time is ignored; the whole day is included). Default today|
+|end_date|string|`Optional.` Last day, same format. Default today|
+|partner_reward_status|string|`Optional.` Filter on the fulfillment status with the `in` operator, e.g. `in%7C0` or `in%7C0,1`|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of redemptions per page. Default value 15; Maximum value 100|
+
+Dates are in the business's time zone.
+
+**Redemption attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|date_created|string|When the customer redeemed the reward, ISO 8601|
+|partner_reward_name|string|Name of the partner reward|
+|points|integer|Points spent|
+|customer|object|The customer: `first_name`, `last_name`, `email`, `phone` and `address` (or `null`)|
+|transaction|object|`id` of the redemption transaction, and `transaction_details` with `status`, `points` and `points_balance` (the customer's balance after the redemption)|
+
+**Fulfillment status**
+
+|status|Meaning|
+|-----|----|
+|0|Pending: waiting to be fulfilled|
+|1|Fulfilled|
+|2|Cancelled|
+
+Other values may appear for older or special redemptions.
+
+Example
+
+```
+GET /partner-rewards?start_date=2026-11-01%2000:00:00&end_date=2026-11-30%2023:59:59&partner_reward_status=in%7C0 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+```
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "date_created": "2026-11-18T14:22:05+00:00",
+              "partner_reward_name": "$25 partner gift card",
+              "points": 2500,
+              "customer": {
+                "first_name": "Julie",
+                "last_name": "Tremblay",
+                "email": "julie@example.com",
+                "phone": "5145550123",
+                "address": null
+              },
+              "transaction": {
+                "id": 9875521,
+                "transaction_details": {
+                  "status": 0,
+                  "points": 2500,
+                  "points_balance": 340
+                }
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/partner-rewards?page=1",
+            "last": "https://api.kangaroorewards.com/partner-rewards?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/partner-rewards",
+            "per_page": 15,
+            "to": 1,
+            "total": 1
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "start_date": [
+            "The start date does not match the format Y-m-d H:i:s."
+          ]
+        }
