@@ -1,0 +1,816 @@
+# Group Reports
+
+Reports summarize the business's customers, transactions, campaigns, reviews and geofences.
+
+There are two families of endpoints:
+
+- **Unified reports**: `GET /reports` lists them and `GET /reports/{id}` runs one. They all share the same parameters, filter syntax and response envelope. `/reports/amount-points-transfer` is a unified report with its own URL.
+- **Points reports**: points expiration, upcoming points expiration and daily customer points. Each has its own parameters and response.
+
+Every report has an export endpoint. The export runs in the background and returns `202`. When the file is ready, it is emailed as a download link to the employee who owns the access token.
+
+## Reports [/reports]
+
+### List reports [GET]
+
+Returns the unified reports available to the business, grouped by category. Use a report's `id` with Run a report.
+
+**Category attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|category_id|string|Category key: `transactions`, `customers`, `marketing`, `reviews` or `geofencing`|
+|category_name|string|Category name|
+|reports|array|Reports in the category|
+
+**Report attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|string|Report ID, used in `/reports/{id}`|
+|title|string|Report name|
+|type|string|`table`: a report you can run. `group`: a set of related reports, listed in `items`|
+|visible|boolean|Whether the report is available to the business. `churn-prediction` needs predictions enabled, `reviews` needs the Kangaroo Reviews integration|
+|items|array|For `group`: the reports in the group, with the same attributes|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "category_id": "transactions",
+              "category_name": "Transactions",
+              "reports": [
+                {
+                  "id": "loyalty-generated-revenue",
+                  "title": "Loyalty Generated Revenue",
+                  "type": "table",
+                  "visible": true
+                },
+                {
+                  "id": "amount-points-transfer",
+                  "title": "Amount / Points Transfer",
+                  "type": "table",
+                  "visible": true
+                }
+              ]
+            },
+            {
+              "category_id": "customers",
+              "category_name": "Customers",
+              "reports": [
+                {
+                  "id": "customers-details",
+                  "title": "General Details",
+                  "type": "table",
+                  "visible": true
+                },
+                {
+                  "id": "customers-points-activity",
+                  "title": "Points Activity",
+                  "type": "group",
+                  "visible": true,
+                  "items": [
+                    {
+                      "id": "customers-points-activity",
+                      "title": "Points Activity",
+                      "type": "table",
+                      "visible": true
+                    },
+                    {
+                      "id": "redemption-frequency-summary",
+                      "title": "Redemption Frequency",
+                      "type": "table",
+                      "visible": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "category_id": "reviews",
+              "category_name": "Reviews",
+              "reports": [
+                {
+                  "id": "reviews",
+                  "title": "Reviews",
+                  "type": "table",
+                  "visible": false
+                }
+              ]
+            }
+          ]
+        }
+
+## Report [/reports/{id}{?date_from,date_to,filters,sort,page,per_page}]
+
+A unified report returns one page of rows. It also returns the column definitions, so a client can render any report without knowing its columns in advance.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|date_from|string|`Required` Start of the period, ISO 8601 with offset, e.g. `2026-11-01T00:00:00-05:00` (URL-encode `+` as `%2B`). Optional for `customers-details`, `geofence-location-engagement` and `punch-items-redemption-report`, which also accept any date format|
+|date_to|string|`Required` End of the period, same format as `date_from`|
+|filters|array|`Optional` Conditions on the rows. See Filters below|
+|sort|string|`Optional` Comma-separated sort fields. Prefix a field with `-` for descending order, e.g. `-created_at`. Only the report's sort fields are accepted|
+|page|integer|`Optional` Page to return, 1-999. Default value page=1|
+|per_page|integer|`Optional` Rows per page. Default value 15; Maximum value 100|
+
+**Filters**
+
+Each filter has four keys:
+
+|Name|Type|Description|
+|-----|----|-----------|
+|type|string|`condition` or `timeframe`. Use `condition`|
+|field|string|Field to filter on. Each report accepts its own fields (see Report IDs)|
+|operator|string|`eq`, `not_eq`, `gt`, `gte`, `lt`, `lte`, `in`, `between`, `contains`, `starts_with`, `ends_with`, `empty` or `not_empty`. Each report accepts a subset|
+|value|string|Value to compare. For `in`, a comma-separated list. For `branch_id`, branch IDs|
+
+In a query string, send filters as an indexed array:
+
+```
+filters[0][type]=condition&filters[0][field]=email&filters[0][operator]=ends_with&filters[0][value]=@example.com
+```
+
+A report's response lists, in `filters`, the filter fields it supports and the operators for each.
+
+**Report IDs**
+
+|ID|Name|Filter fields|Sort fields|
+|-----|----|-----------|-----------|
+|loyalty-generated-revenue|Loyalty Generated Revenue|`branch_id`, `email`, `phone`|`date`, `total_amount`, `customers_count`, `transactions_count`, `campaigns_amount`|
+|customer-transactions-list|Transactions List of one customer|`created_at`, `branch_id`, `email`|none|
+|amount-points-transfer|Amount / Points Transfer|none|`created_at`, `points`, `amount`, `transfer_id`|
+|customers-details|General Details|`branch_id`, `email`, `phone`, `points`, `giftcard`, `tag_id`, `lifetime`, `tier_level_id`, `account_number`|`id`, `points`, `giftcard`, `lifetime`, `created_at`, `account_number`|
+|customers-notifications-history|Consent History|`first_name`, `last_name`, `email`, `phone`, `campaign_id`, `branch_id`, `subscribed`, `unsubscribed`, `account_number`|`first_name`, `last_name`, `email`, `phone`, `email_action`, `sms_action`, `push_action`, `updated_at`|
+|average-customer-spend|Average Order Value (AOV)|`branch_id`, `email`, `phone`, `account_number`|`total_amount`, `avg_amount`|
+|customers-visits|Visits Activity|`branch_id`, `email`, `phone`, `account_number`|`visits`|
+|customers-points-activity|Points Activity|`reward_id`, `email`, `phone`, `account_number`|`points_earned`, `points_redeemed`|
+|redemption-frequency-summary|Redemption Frequency|`created_at`, `branch_id`, `email`|none|
+|punch-items-redemption-report|Redemption|`created_at`, `phone`, `email`, `type_id`, `partner_reward`, `partner_reward_type`|`created_at`, `first_name`, `last_name`, `email`, `phone`|
+|customer-engagement-amount|Customer Engagement Summary: Amount (Beta)|`campaign_id`|`campaign_id`|
+|customer-engagement-visits|Customer Engagement Summary: Purchases (Beta)|`campaign_id`|`campaign_id`|
+|customer-engagement-activity|Customer Engagement Summary: Activity (Beta)|`campaign_id`|`campaign_id`|
+|customer-lifetime-value-summary|Customer Lifetime Value (CLV) (Beta)|`created_at`, `branch_id`, `email`|none|
+|churn-prediction|Customer Churn Prediction (Beta)|`first_name`, `last_name`, `email`, `phone`, `amount_spent`, `avg_amount`, `first_engagement`, `last_engagement`, `transactions_count`, `bounced`, `predicted_churned`, `predicted_churned_prob`|same as filter fields|
+|campaign-engagement|Campaign Engagement (Beta)|`first_name`, `last_name`, `email`, `phone`, `campaign_id`, `branch_id`, `redeemed`, `not_redeemed`, `trx_num`, `reward_type`, `amount_spent`|`first_name`, `last_name`, `email`, `phone`, `campaign_name`, `trx_num`, `amount_spent`, `offer_name`, `redemption_name`, `targeted_at`, `redeemed_at`|
+|campaign-engagement-summary-amount|Campaign Engagement Summary: Amount (Beta)|`campaign_id`|`campaign_id`|
+|campaign-engagement-summary-visits|Campaign Engagement Summary: Visits (Beta)|`campaign_id`|`campaign_id`|
+|campaign-engagement-summary-activity|Campaign Engagement Summary: Activity (Beta)|`campaign_id`|`campaign_id`|
+|campaign-reached-customers|Audience Activity|`campaign_id`, `first_name`, `last_name`, `email`, `phone`, `group_id`|`first_name`, `last_name`, `email`, `phone`, `campaign_name`, `targeted_at`, `delivery_type`, `opened`, `clicked`, `unsubscribed`|
+|campaign-export-reached-customers|Export Reached Customers|`campaign_export_id` (`eq` only)|`first_name`, `last_name`, `email`, `targeted_at`, `status`|
+|reviews|Reviews|`published`, `type`, `verified_buyer` (`eq` only)|`created_at`, `rating`, `verified_buyer`|
+|geofence-location-engagement|Location Engagement|none|`geofence_id`|
+
+Extra parameters:
+
+- `customer-transactions-list` requires `customer_id` (the customer ID) and `transactions_type_group` (`amount`, `visits` or `activity`).
+- `loyalty-generated-revenue` accepts `group_interval`: `day` (default), `week`, `month` or `year`.
+
+**Response attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|data|array|The report rows. Each row's attributes are the report's columns|
+|fields|array|Column definitions, in display order. Empty when the report has no rows|
+|fields.name|string|Column key in each row|
+|fields.type|string|Column data type: `STRING`, `INTEGER`, `FLOAT`, `NUMERIC`, `BOOLEAN`, `DATE` or `TIMESTAMP`|
+|fields.label|string|Column title, translated|
+|fields.sortable|boolean|Whether the column can be used in `sort`|
+|fields.currency|string|Only on money columns: the business's currency symbol|
+|filters|object|Filter fields the report supports, each with its list of operators|
+|master_filter|mixed|Columns the portal offers as the main filter, or `null`|
+|value_lists|object|Allowed values for filter fields with a fixed list, e.g. branches or rewards|
+
+The response has no pagination metadata. Request the next `page` until it returns fewer rows than `per_page`.
+
+### Run a report [GET]
+
++ Parameters
+    + id: `amount-points-transfer` (string, required) - Report ID, from List reports
+    + date_from: `2026-11-01T00:00:00-05:00` (string, required) - Start of the period, ISO 8601
+    + date_to: `2026-11-30T23:59:59-05:00` (string, required) - End of the period, ISO 8601
+    + filters (array, optional) - Filter conditions
+    + sort: `-created_at` (string, optional) - Sort fields, `-` for descending
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Rows per page, maximum 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "transfer_id": 48211,
+              "sender_name": "Jane Doe",
+              "sender_identifier": "jane.doe@example.com",
+              "recipient_name": "John Smith",
+              "recipient_identifier": "+15145550123",
+              "points": 500,
+              "amount": 0,
+              "created_at": "2026-11-18T15:42:07+00:00"
+            }
+          ],
+          "fields": [
+            {
+              "name": "transfer_id",
+              "type": "INTEGER",
+              "label": "Transfer ID",
+              "sortable": true
+            },
+            {
+              "name": "sender_name",
+              "type": "STRING",
+              "label": "Sender Name",
+              "sortable": false
+            },
+            {
+              "name": "sender_identifier",
+              "type": "STRING",
+              "label": "Sender Identifier",
+              "sortable": false
+            },
+            {
+              "name": "recipient_name",
+              "type": "STRING",
+              "label": "Recipient Name",
+              "sortable": false
+            },
+            {
+              "name": "recipient_identifier",
+              "type": "STRING",
+              "label": "Recipient Identifier",
+              "sortable": false
+            },
+            {
+              "name": "points",
+              "type": "INTEGER",
+              "label": "Points",
+              "sortable": true
+            },
+            {
+              "name": "amount",
+              "type": "NUMERIC",
+              "currency": "$",
+              "label": "Amount",
+              "sortable": true
+            },
+            {
+              "name": "created_at",
+              "type": "STRING",
+              "label": "Created On",
+              "sortable": true
+            }
+          ],
+          "filters": [],
+          "master_filter": null,
+          "value_lists": []
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "message": "The report unknown-report not found",
+            "description": "The report unknown-report not found",
+            "status_code": 404,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "date_from": [
+            "The date from field is required."
+          ],
+          "date_to": [
+            "The date to field is required."
+          ]
+        }
+
+### Run a report with a body [POST]
+
+Same as Run a report, with the parameters in a JSON body instead of the query string. Use it when the filters are too long for a URL. The responses are the same.
+
++ Parameters
+    + id: `customers-visits` (string, required) - Report ID, from List reports
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "date_from": "2026-11-01T00:00:00-05:00",
+              "date_to": "2026-11-30T23:59:59-05:00",
+              "filters": [
+                {
+                  "type": "condition",
+                  "field": "email",
+                  "operator": "ends_with",
+                  "value": "@example.com"
+                }
+              ],
+              "sort": "-visits",
+              "per_page": 50
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [],
+          "fields": [],
+          "filters": {
+            "branch_id": ["eq", "in"],
+            "email": ["eq", "starts_with", "ends_with", "contains"],
+            "phone": ["eq", "starts_with", "ends_with", "contains"]
+          },
+          "master_filter": null,
+          "value_lists": []
+        }
+
+### Export a report [POST /reports/{id}/export]
+
+Exports the whole report, all pages, to a CSV file. It takes the same parameters as Run a report, in the body. `page` and `per_page` are ignored.
+
+The file is emailed as a download link to the employee who owns the access token. A filter that names a branch of another business returns `403`.
+
++ Parameters
+    + id: `customers-visits` (string, required) - Report ID, from List reports
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "date_from": "2026-11-01T00:00:00-05:00",
+              "date_to": "2026-11-30T23:59:59-05:00"
+            }
+
++ Response 202 (application/json)
+
+        {
+          "status_code": 202,
+          "message": "Accepted",
+          "description": "The report will be sent shortly to admin@example.com"
+        }
+
++ Response 422 (application/json)
+
+        {
+          "date_from": [
+            "The date from field is required."
+          ]
+        }
+
+## Amount / Points Transfer Report [/reports/amount-points-transfer{?date_from,date_to,sort,page,per_page}]
+
+Lists points and gift card amounts that customers transferred to other customers, newest first. It is the unified report `amount-points-transfer`: the parameters and response are those of Run a report.
+
+**Row attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|transfer_id|integer|Transfer ID|
+|sender_name|string|Name of the customer who sent the transfer|
+|sender_identifier|string|Email of the sender, or phone when there is no email|
+|recipient_name|string|Name of the recipient, or the name entered for a recipient without an account|
+|recipient_identifier|string|Email or phone of the recipient|
+|points|integer|Points transferred. `0` for an amount transfer|
+|amount|number|Gift card amount transferred. `0` for a points transfer|
+|created_at|string|Transfer date, ISO 8601|
+
+### Get the transfer report [GET]
+
++ Parameters
+    + date_from: `2026-11-01T00:00:00-05:00` (string, required) - Start of the period, ISO 8601
+    + date_to: `2026-11-30T23:59:59-05:00` (string, required) - End of the period, ISO 8601
+    + sort: `-created_at` (string, optional) - `created_at`, `points`, `amount` or `transfer_id`; `-` for descending
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Rows per page, maximum 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "transfer_id": 48211,
+              "sender_name": "Jane Doe",
+              "sender_identifier": "jane.doe@example.com",
+              "recipient_name": "John Smith",
+              "recipient_identifier": "+15145550123",
+              "points": 500,
+              "amount": 0,
+              "created_at": "2026-11-18T15:42:07+00:00"
+            }
+          ],
+          "fields": [
+            {
+              "name": "transfer_id",
+              "type": "INTEGER",
+              "label": "Transfer ID",
+              "sortable": true
+            },
+            {
+              "name": "points",
+              "type": "INTEGER",
+              "label": "Points",
+              "sortable": true
+            },
+            {
+              "name": "amount",
+              "type": "NUMERIC",
+              "currency": "$",
+              "label": "Amount",
+              "sortable": true
+            }
+          ],
+          "filters": [],
+          "master_filter": null,
+          "value_lists": []
+        }
+
++ Response 422 (application/json)
+
+        {
+          "date_from": [
+            "The date from does not match the format Y-m-d\\TH:i:sP."
+          ]
+        }
+
+### Get the transfer report with a body [POST]
+
+Same as Get the transfer report, with the parameters in a JSON body.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "date_from": "2026-11-01T00:00:00-05:00",
+              "date_to": "2026-11-30T23:59:59-05:00",
+              "sort": "-points"
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [],
+          "fields": [],
+          "filters": [],
+          "master_filter": null,
+          "value_lists": []
+        }
+
+## Points Expiration Report [/reports/points-expiration{?type,date_from,date_to,group_by,include,page,per_page}]
+
+Lists points that have already expired, newest first.
+
+**Row attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|expired_points|integer|Points that expired. With `group_by`, the total for the group|
+|created_at|string|Expiration date, ISO 8601|
+|expires_at|string|Same value as `created_at`|
+|customer|object|The customer: `id`, `email`, `phone`, `first_name`, `last_name`, `current_active_points` (always `0` in this report) and, with `include=customer_profile`, `custom_field_1` to `custom_field_5`. Not returned with `group_by=month`|
+
+### Get the points expiration report [GET]
+
+`date_from` is used only together with `date_to`. `group_by` is `customer`, `month` or `customer_month`: each row is then the total of its group. `customer_month` is not supported with the `inactivity` type.
+
++ Parameters
+    + type: `rolling_month` (string, optional) - `rolling_month` (default): points that expired at the end of their validity period. `inactivity`: points removed because the customer was inactive
+    + date_from: `2026-01-01T00:00:00-05:00` (string, optional) - Start of the period, ISO 8601
+    + date_to: `2026-11-30T23:59:59-05:00` (string, optional) - End of the period, ISO 8601
+    + group_by: `customer` (string, optional) - Grouping of the rows
+    + include: `customer_profile` (string, optional) - `customer_profile` adds the custom fields to `customer`. Ignored with the `inactivity` type
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Rows per page. Default value 15; Maximum value 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "expired_points": 250,
+              "created_at": "2026-11-01T05:00:00+00:00",
+              "expires_at": "2026-11-01T05:00:00+00:00",
+              "customer": {
+                "id": "11ec3019159a5bd6bd892e2865c66d9c",
+                "email": "jane.doe@example.com",
+                "phone": "15145550123",
+                "first_name": "Jane",
+                "last_name": "Doe",
+                "current_active_points": 0
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/reports/points-expiration?page=1",
+            "last": null,
+            "prev": null,
+            "next": "https://api.kangaroorewards.com/reports/points-expiration?page=2"
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/reports/points-expiration?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/reports/points-expiration",
+            "per_page": 15,
+            "to": 15
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "group_by": [
+            "The selected group by is invalid."
+          ]
+        }
+
+### Export the points expiration report [POST /reports/points-expiration/export]
+
+Exports the points expiration report (type `rolling_month`) to a CSV file, emailed as a download link to the employee who owns the access token.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|date_from|string|`Optional` Start of the period, ISO 8601|
+|date_to|string|`Optional` End of the period, ISO 8601|
+|group_by|string|`Optional` `customer`, `month` or `customer_month`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "date_from": "2026-01-01T00:00:00-05:00",
+              "date_to": "2026-11-30T23:59:59-05:00",
+              "group_by": "month"
+            }
+
++ Response 202 (application/json)
+
+        {
+          "status_code": 202,
+          "message": "Accepted",
+          "description": "The request has been accepted for processing."
+        }
+
+## Upcoming Points Expiration Report [/reports/upcoming-points-expiration{?email,phone,custom_field_1,custom_field_2,include,page,per_page}]
+
+Lists points that will expire, by customer and expiration date.
+
+**Row attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|expired_points|integer|Points that will expire on that date|
+|created_at|string|Expiration date, ISO 8601|
+|expires_at|string|Same value as `created_at`|
+|customer|object|The customer: `id`, `email`, `phone`, `first_name`, `last_name`, `current_active_points` (current balance) and, with `include=customer_profile`, `custom_field_1` to `custom_field_5`|
+
+### Get the upcoming points expiration report [GET]
+
+Filters use the format `field=operator|value`. URL-encode the `|` as `%7C`, e.g. `email=eq%7Cjane.doe@example.com`. Operators: `eq`, `gt`, `gte`, `lt`, `lte`, `like`, `in`, `not_in` and `between`.
+
++ Parameters
+    + email: `eq%7Cjane.doe@example.com` (string, optional) - Filter on the customer's email
+    + phone: `eq%7C15145550123` (string, optional) - Filter on the customer's phone
+    + custom_field_1 (string, optional) - Filter on custom field 1
+    + custom_field_2 (string, optional) - Filter on custom field 2
+    + include: `customer_profile` (string, optional) - `customer_profile` adds the custom fields to `customer`
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Rows per page. Default value 15; Maximum value 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "expired_points": 120,
+              "created_at": "2027-01-01T05:00:00+00:00",
+              "expires_at": "2027-01-01T05:00:00+00:00",
+              "customer": {
+                "id": "11ec3019159a5bd6bd892e2865c66d9c",
+                "email": "jane.doe@example.com",
+                "phone": "15145550123",
+                "first_name": "Jane",
+                "last_name": "Doe",
+                "current_active_points": 840
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/reports/upcoming-points-expiration?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/reports/upcoming-points-expiration?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/reports/upcoming-points-expiration",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
+### Export the upcoming points expiration report [POST /reports/upcoming-points-expiration/export]
+
+Exports the upcoming points expiration report to a CSV file, emailed as a download link to the employee who owns the access token. There are no parameters.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 202 (application/json)
+
+        {
+          "status_code": 202,
+          "message": "Accepted",
+          "description": "The request has been accepted for processing."
+        }
+
+## Customers Points Report [/reports/customers-points{?date,include,page,per_page}]
+
+Daily snapshot of each customer's points: earned, redeemed and expired during the day, and the balance at the end of the day.
+
+The snapshot is built in the background. The first request for a day with points activity starts building it and returns `404` until it is ready. Try again a few minutes later.
+
+**Row attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|earned_points|integer|Points earned during the day|
+|redeemed_points|integer|Points redeemed during the day|
+|expired_points|integer|Points expired during the day|
+|current_points|integer|Balance at the end of the day|
+|date|string|Snapshot date, `YYYY-MM-DD`, in the main branch's time zone|
+|customer|object|The customer: `id`, `email`, `phone`, `first_name`, `last_name` and, with `include=customer_profile`, `custom_field_1` to `custom_field_5`|
+
+### Get the customers points report [GET]
+
++ Parameters
+    + date: `2026-11-30T23:59:59-05:00` (string, required) - Day of the snapshot, ISO 8601. Without it the report is empty
+    + include: `customer_profile` (string, optional) - `customer_profile` adds the custom fields to `customer`
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Rows per page. Default value 15; Maximum value 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "earned_points": 150,
+              "redeemed_points": 100,
+              "expired_points": 0,
+              "current_points": 890,
+              "date": "2026-11-30",
+              "customer": {
+                "id": "11ec3019159a5bd6bd892e2865c66d9c",
+                "email": "jane.doe@example.com",
+                "phone": "15145550123",
+                "first_name": "Jane",
+                "last_name": "Doe"
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/reports/customers-points?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/reports/customers-points?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/reports/customers-points",
+            "per_page": 15,
+            "to": 1
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "status_code": 404,
+            "message": "The selected report is not ready, please come back later. ",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Export the customers points report [POST /reports/customers-points/export]
+
+Exports the customers points report for one day to a CSV file, emailed as a download link to the employee who owns the access token.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|date|string|`Optional` Day of the snapshot, ISO 8601. Always send it|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "date": "2026-11-30T23:59:59-05:00"
+            }
+
++ Response 202 (application/json)
+
+        {
+          "status_code": 202,
+          "message": "Accepted",
+          "description": "The request has been accepted for processing."
+        }
