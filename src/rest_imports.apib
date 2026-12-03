@@ -395,6 +395,138 @@ Content-Type: application/json
     + Attributes (object)
         + error: `Unauthorized` (string) - Authentication error
 
+### Validate an Import [POST /imports/validations]
+
+Checks a previously uploaded file with the given mapping and options, without importing anything. Use it to preview the result before calling Start Transaction Import. It takes the same body as Start Transaction Import.
+
+**Body Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|file_id|string|`Required.` The file identifier returned from the upload endpoint|
+|type|string|`Required.` Import type (e.g., "transactions")|
+|options|object|`Required.` The same options as in Start Transaction Import|
+|mapping|object|`Optional.` The same CSV column mappings as in Start Transaction Import|
+
+The response has the same format as the Upload Transaction Import response, plus `totals.total_ignored_new_customers` and `ignored_list` (rows for new customers that the import would skip).
+
+Example
+
+```
+POST /imports/validations HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Content-Type: application/json
+
+{
+  "file_id": "MTc2MzkyMDc4Nl82OTIzNGI5MmYxYTVkMy40NTUwODI3OS5jc3Y",
+  "type": "transactions",
+  "options": {
+    "branch_id": "11eb0fca4cbebcc39f48e2865c66d9cc",
+    "phone_country_code": "ca"
+  },
+  "mapping": {
+    "email": "Email Address",
+    "transaction_amount": "Transaction Amount",
+    "date_time": "Date Time"
+  }
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Accept: application/vnd.kangaroorewards.api.v1+json
+            Authorization: Bearer {access_token}
+            X-Application-Key: <your_application_key>
+
++ Response 200 (application/json)
+    + Attributes (object)
+        + data (object)
+            + file_id: `MTc2MzkyMDc4Nl82OTIzNGI5MmYxYTVkMy40NTUwODI3OS5jc3Y` (string) - Identifier of the uploaded file
+            + file_header_columns (array[string]) - Columns as found in the CSV file
+            + import_fields (object) - System field → label, for the mapped fields
+            + totals (object)
+                + total_records: 10 (number)
+                + total_mapped: 7 (number)
+                + total_duplicate: 1 (number)
+                + total_ignored_new_customers: 0 (number)
+                + total_warning: 1 (number)
+                + total_error: 1 (number)
+            + preview_entry (object) - Parsed sample row
+            + mapping_status_list (array[MappingStatus])
+            + mapped_list (array[MappedRecord])
+            + duplicate_list (array[MappedRecord])
+            + warning_list (array[MappedRecord])
+            + error_list (array[MappedRecord])
+            + ignored_list (array[MappedRecord])
+
++ Response 422 (application/json)
+    + Attributes (object)
+        + type (array[string])
+            + `Invalid import type`
+
+### Export Import Errors [POST /imports/{id}/errors]
+
+Creates a CSV file of the rows that failed in an import and emails it to the employee who made the request. Only for imports with the status "Finished with errors". The export runs in the background.
+
++ Parameters
+    + id: `312` (number, required) - Import identifier
+
++ Request
+    + Headers
+
+            Accept: application/vnd.kangaroorewards.api.v1+json
+            Authorization: Bearer {access_token}
+            X-Application-Key: <your_application_key>
+
++ Response 202 (application/json)
+    + Attributes (object)
+        + status_code: 202 (number)
+        + message: `Accepted` (string)
+        + description: `The error file is being prepared and will be sent to the admin email address shortly.` (string)
+
++ Response 404 (application/json)
+    + Attributes (object)
+        + error (object)
+            + message: `Not found` (string)
+            + description: `The requested information could not be found. Please verify your details and try again.` (string)
+            + status_code: 404 (number)
+
+### Retry a Failed Import [POST /imports/{id}/retry]
+
+Runs a customer import again for the rows that failed. Only customer imports can be retried, and only when their status is "Finished with errors" or "Failed". The retry runs in the background; follow its progress with Get Import Details.
+
++ Parameters
+    + id: `312` (number, required) - Import identifier
+
++ Request
+    + Headers
+
+            Accept: application/vnd.kangaroorewards.api.v1+json
+            Authorization: Bearer {access_token}
+            X-Application-Key: <your_application_key>
+
++ Response 202 (application/json)
+    + Attributes (object)
+        + status_code: 202 (number)
+        + message: `Accepted` (string)
+        + description: `The request has been accepted for processing.` (string)
+
++ Response 400 (application/json)
+    + Attributes (object)
+        + error (object)
+            + message: `This import cannot be retried.` (string) - Also: `Invalid import type. Only "customers" imports can be retried.`, `This import has no failed entries that can be retried.`, `The import file is no longer available. Please upload it again.`
+            + status_code: 400 (number)
+
++ Response 404 (application/json)
+    + Attributes (object)
+        + error (object)
+            + message: `Not found` (string)
+            + status_code: 404 (number)
+
 # Data Structures
 
 ## MappingStatus (object)
