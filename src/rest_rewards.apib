@@ -5,7 +5,9 @@ Also called Catalog Items or Redemption Catalog. The object name is: `catalog_it
 
 # Group Rewards
 
-### GET /rewards
+## Rewards [/rewards]
+
+### List rewards [GET]
 
 List Catalog Items.
 
@@ -56,35 +58,6 @@ Response Body
     + Attributes
         - data (Rewards Base)
 
-
-## Reward Resource [/rewards/{id}]
-
-### GET
-
-Returns a single catalog item.
-
-**Path Parameters**
-
-|Name|Type|Description|
-|-----|----|-----------|
-|id|number|Catalog Item ID|
-
-+ Parameters
-    + id: `123` (required, number) - The unique ID.
-
-+ Request (application/json)
-    + Headers
-
-            Authorization: Bearer <access_token>
-            X-Application-Key: eyXai0XD7SLLzaOeJW
-            Accept: application/vnd.kangaroorewards.api.v1+json;
-
-+ Response 200 (application/json)
-    + Attributes
-        - data (Reward Base)
-
-+ Response 404 (application/json)
-    + Attributes (Error Rewards 404)
 
 ### Create a reward [POST]
 
@@ -316,6 +289,422 @@ Content-Type: application/json
 
 + Response 400 (application/json)
     + Attributes (Create Reward Error 400)
+
+## Reward Images [/rewards/images]
+
+### Upload reward images [POST]
+
+Uploads the four sizes of a reward image and returns their URLs. Use these URLs in `images` when you create or update a reward: images hosted elsewhere are refused.
+
+Send the files as `multipart/form-data`. Supported formats: jpeg, jpg, png and gif.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|image_original|file|`Required` Original image. max: 20 MB|
+|image_large|file|`Required` Large image. max: 2 MB. Recommended: 800 x 470 px or more|
+|image_medium|file|`Required` Medium image. max: 512 KB. Recommended: 606 x 356 px or more|
+|image_thumbnail|file|`Required` Thumbnail. max: 256 KB. Recommended: 450 x 264 px or more|
+
+Crop the large, medium and thumbnail images to an aspect ratio of 1.7:1 before uploading. The API does not resize or crop them.
+
++ Request (multipart/form-data; boundary=----WebKitFormBoundary8M3sSU13ul5lXSJm)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            ------WebKitFormBoundary8M3sSU13ul5lXSJm
+            Content-Disposition: form-data; name="image_original"; filename="image.jpg"
+            Content-Type: image/jpeg
+
+            (binary)
+            ------WebKitFormBoundary8M3sSU13ul5lXSJm
+            Content-Disposition: form-data; name="image_large"; filename="image-large.jpg"
+            Content-Type: image/jpeg
+
+            (binary)
+            ------WebKitFormBoundary8M3sSU13ul5lXSJm
+            Content-Disposition: form-data; name="image_medium"; filename="image-medium.jpg"
+            Content-Type: image/jpeg
+
+            (binary)
+            ------WebKitFormBoundary8M3sSU13ul5lXSJm
+            Content-Disposition: form-data; name="image_thumbnail"; filename="image-thumbnail.jpg"
+            Content-Type: image/jpeg
+
+            (binary)
+            ------WebKitFormBoundary8M3sSU13ul5lXSJm--
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "original": "https://api.kangaroorewards.com/photos/business/283/punches/orig_1733241600_674f1a00b1c2d.jpg",
+            "large": "https://api.kangaroorewards.com/photos/business/283/punches/large/1733241600_674f1a00b1c2d.jpg",
+            "medium": "https://api.kangaroorewards.com/photos/business/283/punches/medium/1733241600_674f1a00b1c2d.jpg",
+            "thumbnail": "https://api.kangaroorewards.com/photos/business/283/punches/thumbnail/1733241600_674f1a00b1c2d.jpg"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "image_large": [
+            "The image large must not be greater than 2048 kilobytes."
+          ]
+        }
+
+## Tier-targeted Rewards [/rewards/tiers]
+
+### List tier-targeted rewards [GET]
+
+Returns the business's active rewards that are available only to customers of some tiers (`targeted_flag` 2), with their text in each language. The list is not paginated.
+
+**Response attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|tierRewards|array|The rewards. Note the camelCase name|
+|tierRewards.*.punch_item_pk|integer|Reward ID|
+|tierRewards.*.redemption_user_tiers|string|IDs of the tiers, comma-separated (e.g. `"327,328"`)|
+|tierRewards.*.punch_item_languages|array|Reward text per language: `language_fk` (language ID), `title`, `description`, `terms_conditions`, `note`, `link`|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "tierRewards": [
+            {
+              "punch_item_pk": 577,
+              "redemption_user_tiers": "327,328",
+              "punch_item_languages": [
+                {
+                  "punch_item_language_pk": 612,
+                  "title": "Gold members: 10% off",
+                  "description": "",
+                  "terms_conditions": "",
+                  "note": null,
+                  "link": "",
+                  "rank_search": 3,
+                  "punch_item_fk": 577,
+                  "language_fk": 1,
+                  "utc_created": "2026-02-03T13:39:45.000000Z",
+                  "utc_updated": "2026-02-03T13:39:45.000000Z",
+                  "timezone_mysql_fk": 244
+                }
+              ]
+            }
+          ]
+        }
+
+## Reward [/rewards/{id}]
+
++ Parameters
+    + id: 577 (number, required) - Reward ID
+
+### Retrieve a reward [GET]
+
+Returns a single catalog item.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+    + Attributes
+        - data (Reward Base)
+
++ Response 404 (application/json)
+    + Attributes (Error Rewards 404)
+
+### Update a reward [PATCH]
+
+Send only the attributes to change. `PUT` works the same way. The reward type (`type_id`) cannot be changed.
+
+*Body parameters*
+
+All the body parameters of Create a reward, all optional, plus:
+
+|Name|Type|Description|
+|-----|----|-----------|
+|reward_languages.*.note|string|`Optional` A note, max: 1000|
+
+Rules for an update:
+
+- **Tiers:** send `targeted_flag` 2 and `redemption_user_tiers` every time you update a reward that is for tier customers. Without them, the reward's tier list is cleared.
+- **Branches:** when `available_at_branches` is sent, the reward is available only at those branches. When it is left out, the branches do not change.
+- **Languages:** each language in `reward_languages` is added, or updated with only the fields sent. Languages that are not sent are kept.
+- **Images:** the images sent replace the reward's images from the first slot on. They must be URLs from Upload reward images.
+- **Dates:** `expires_at` must be in the future; the reward expires at 23:59:59 on that date. `expires_at` cannot be before `publish_at`. When you change `publish_at`, also send `expires_at` or `never_expires_flag`: otherwise the expiry is taken as today and a later `publish_at` returns `400`.
+
+Example
+
+```
+PATCH /rewards/577 HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC...
+Accept: application/vnd.kangaroorewards.api.v1+json;
+X-Application-Key: eyXai0XD7SLLzaOeJW...
+Content-Type: application/json
+
+{
+  "points": 150,
+  "targeted_flag": 2,
+  "redemption_user_tiers": [
+    {
+      "id": 327
+    }
+  ],
+  "reward_languages": [
+    {
+      "language_id": 1,
+      "title": "Gold members: 10% off"
+    }
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "points": 150,
+              "targeted_flag": 2,
+              "redemption_user_tiers": [
+                {
+                  "id": 327
+                }
+              ],
+              "reward_languages": [
+                {
+                  "language_id": 1,
+                  "title": "Gold members: 10% off"
+                }
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 577,
+            "points": 150,
+            "publish_at": "2026-02-02T22:00:00+00:00",
+            "expires_at": "2030-12-31T21:59:59+00:00",
+            "is_published": true,
+            "amount": 0,
+            "real_value": 0,
+            "discount_value": 10,
+            "partner_reward": false,
+            "partner_reward_type": 1,
+            "redeem_for_gift_card": false,
+            "shipping_option": null,
+            "type_id": 18,
+            "type": "redeem_discount_percentage",
+            "title": "Gold members: 10% off",
+            "description": "",
+            "external_id": null,
+            "external_category_id": null,
+            "slug": "7c626382b80062cfaefd5985315b7b4a459e1ff48010eca4b67c66b8be524037",
+            "images": [
+              {
+                "path": null,
+                "large": "https://api.kangaroorewards.com/photos/business/283/punches/large/1697132633_652830599cc33.png",
+                "medium": "https://api.kangaroorewards.com/photos/business/283/punches/medium/1697132633_652830599cc33.png",
+                "thumbnail": "https://api.kangaroorewards.com/photos/business/283/punches/thumbnail/1697132633_652830599cc33.png",
+                "default": false
+              }
+            ],
+            "never_expires_flag": false,
+            "terms_conditions": "",
+            "link": "",
+            "virtual": false,
+            "include_product_variants": false,
+            "punch_value_dynamic": false,
+            "price_cap": 0,
+            "ecom_coupon_rules": null,
+            "promo_sort_order": 0,
+            "reward_languages": [
+              {
+                "id": 612,
+                "language_id": 1,
+                "title": "Gold members: 10% off",
+                "description": "",
+                "terms_conditions": "",
+                "link": "",
+                "note": "",
+                "language": {
+                  "id": 1,
+                  "abbreviation": "en",
+                  "name": "English"
+                }
+              }
+            ]
+          }
+        }
+
++ Response 400 (application/json)
+    + Attributes (Create Reward Error 400)
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "expires_at": [
+            "The expires at must be a date after 2026-12-03T15:20:00+00:00."
+          ]
+        }
+
+### Delete a reward [DELETE]
+
+Disables the reward. Its tier perks are disabled and its targeted campaign, if any, is canceled.
+
+A reward of another business returns `403`. A reward that does not exist or is already deleted returns `404`.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "status_code": 404,
+            "message": "Not found",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### List the tier perks of a reward [GET /rewards/{id}/tier-perks]
+
+Returns the tier perks that give this reward to customers of a tier (see Tiers). The list is not paginated; it is empty when the reward is not a tier perk.
+
+**Tier perk attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Tier perk ID|
+|title|string|Tier perk title|
+|tier_id|integer|Tier that gets the perk|
+|offer_id|integer|The offer, for an offer perk; otherwise `null`|
+|redemption_id|integer|The reward, for a reward perk|
+|offer|object|`id` and `offer_languages` of the offer, for an offer perk|
+|redemption|object|`id` and `reward_languages` of the reward. `catalog_item` holds the same value|
+|enabled|boolean|Whether the perk is active. `false` when the reward no longer exists|
+|is_expired|boolean|Whether the reward has expired|
+|languages|array|Perk title per language|
+
++ Parameters
+    + id: 577 (number, required) - Reward ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 142,
+              "title": "Gold members: 10% off",
+              "tier_id": 327,
+              "offer_id": null,
+              "redemption_id": 577,
+              "offer": null,
+              "redemption": {
+                "id": 577,
+                "reward_languages": [
+                  {
+                    "id": 612,
+                    "language_id": 1,
+                    "title": "Gold members: 10% off",
+                    "description": "",
+                    "terms_conditions": "",
+                    "link": "",
+                    "note": "",
+                    "language": {
+                      "id": 1,
+                      "abbreviation": "en",
+                      "name": "English"
+                    }
+                  }
+                ]
+              },
+              "catalog_item": {
+                "id": 577,
+                "reward_languages": [
+                  {
+                    "id": 612,
+                    "language_id": 1,
+                    "title": "Gold members: 10% off",
+                    "description": "",
+                    "terms_conditions": "",
+                    "link": "",
+                    "note": "",
+                    "language": {
+                      "id": 1,
+                      "abbreviation": "en",
+                      "name": "English"
+                    }
+                  }
+                ]
+              },
+              "enabled": true,
+              "is_expired": false,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Gold members: 10% off",
+                  "language": {
+                    "id": 1,
+                    "abbreviation": "en",
+                    "name": "English"
+                  }
+                }
+              ]
+            }
+          ]
+        }
 
 # Data Structures
 
