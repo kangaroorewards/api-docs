@@ -1,0 +1,814 @@
+# Group Spin to Win
+
+A spin to win is a prize wheel. A customer spins it (Participate) and either wins one of its prizes or wins nothing. A branch can be linked to only one active spin at a time. Dates are in the business's time zone.
+
+**Prize types**
+
+|type_id|Prize|
+|-----|----|
+|1|Free product|
+|2|Points (`value` is the number of points)|
+|3|Percentage discount (`value` is the percentage)|
+|4|Offer (`offer_id`, one of the offers from List spin to win offers)|
+
+**How a prize is picked**
+
+Each prize has a `coefficient`, its chance of being won (0 to 1; `0.25` is a 25% chance). The coefficients of a spin's prizes can add up to 1 at most. The remaining chance is "no prize". A prize is skipped once it has reached `winners_number` wins, or `frequency_number` wins within the last `frequency_range` hours (`frequency_operator` 1) or days (`frequency_operator` 2).
+
+**Spin to win attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Spin to win ID|
+|title|string|Title, unique within the business|
+|description|string|Description, or `null`|
+|participation_count|integer|Number of times a customer can spin. Not used when `always_spin` is `true`|
+|always_spin|boolean|`true` when customers can spin any number of times|
+|enabled|boolean|`true` when the status is `active`|
+|status|string|`active`, `inactive`, `draft` or `expired`|
+|appearance|object|Wheel colors: `primary_color`, `secondary_color`, `background_color` (hex), or `null`|
+|popup_position|string|Position of the wheel pop-up: `center`, `left` or `right`, or `null`|
+|publish_date|string|First day of the spin (`YYYY-MM-DD`)|
+|expiry_date|string|Last day of the spin (`YYYY-MM-DD`), or `null` when it never expires|
+|available_branches|array|IDs of the branches where the spin is shown|
+|frequency_id|integer|`1` - available all day, `3` - available on a schedule (`scheduled_*` fields), or `null`|
+|scheduled_start_time|string|With `frequency_id` 3: start time (`HH:MM:SS`, business time)|
+|scheduled_end_time|string|With `frequency_id` 3: end time (`HH:MM:SS`, business time)|
+|scheduled_days|array|With `frequency_id` 3: days of the week, `1` (Monday) to `7` (Sunday)|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|ISO 8601. Always the time of the response, not the time of the last change|
+|prizes|array|With `include=prizes` or `include=prizes-left`: the spin's enabled prizes (see Prize attributes)|
+|details|object|With `include=details`: participation counts: `participants`, `without_prizes`, `winners`, `pending`, `expired`|
+
+**Prize attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Prize ID|
+|title|string|Title, unique within the spin|
+|description|string|Description|
+|type_id|integer|Prize type (see the table above)|
+|value|number|Points (type 2) or percentage (type 3)|
+|winners_number|integer|Maximum number of wins|
+|coefficient|number|Chance of winning, 0 to 1|
+|frequency_number|integer|Maximum number of wins per period, `0` for no limit|
+|frequency_range|integer|Length of the period|
+|frequency_operator|integer|Unit of the period: `1` - hours, `2` - days|
+|available|boolean|`false` when the prize has reached its winners or frequency limit|
+|enabled|boolean|Whether the prize is on the wheel|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+|offer|object|Type 4 only: the offer, with the same attributes as in Offers|
+|details|object|With `include=prize_details` (together with `prizes` or `prizes-left`): `wins`, `pending`, `expired`, `remaining`|
+
+## Spin to Wins [/spin-to-wins{?page,per_page,branch_id,active,customer_id}]
+
+### List spin to wins [GET]
+
+Returns the business's spin to wins: active ones first, then by ID, newest first.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of spins per page. Default value 15; Maximum value 100|
+|branch_id|string|`Optional.` Only the spins linked to this branch|
+|active|boolean|`Optional.` Send `1` to get only the spins that are running now: active, published and not expired|
+|customer_id|string|`Optional.` Customer ID. Used together with `active=1` and `branch_id`: when the customer cannot spin the branch's spin now (outside its schedule, no spins left, or no prizes left), the response is `{"data": []}`|
+
+`include` does not apply to this list. Use Retrieve a spin to win for prizes and counts.
+
++ Parameters
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Number of spins per page, maximum 100
+    + branch_id: 11ed2456d9c1f45da30fe2865c66d9cc (string, optional) - Branch ID
+    + active: 1 (number, optional) - Only spins running now
+    + customer_id: 11ed8f0a6c2b4d0e9a1fe2865c66d9cc (string, optional) - Customer ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 44,
+              "title": "Summer spin",
+              "description": "Spin the wheel for a prize",
+              "participation_count": 1,
+              "always_spin": false,
+              "enabled": true,
+              "status": "active",
+              "appearance": {
+                "primary_color": "#1f6feb",
+                "secondary_color": "#ffffff",
+                "background_color": "#0d1117"
+              },
+              "popup_position": "center",
+              "publish_date": "2027-06-01",
+              "expiry_date": "2027-08-31",
+              "available_branches": [
+                "11ed2456d9c1f45da30fe2865c66d9cc"
+              ],
+              "frequency_id": 3,
+              "scheduled_start_time": "09:00:00",
+              "scheduled_end_time": "21:00:00",
+              "scheduled_days": [1, 2, 3, 4, 5],
+              "created_at": "2027-05-20T15:33:58+00:00",
+              "updated_at": "2027-06-03T11:05:00+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/spin-to-wins?page=1",
+            "last": "https://api.kangaroorewards.com/spin-to-wins?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/spin-to-wins",
+            "per_page": 15,
+            "to": 1,
+            "total": 1
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "branch_id": [
+            "The selected branch id is invalid."
+          ]
+        }
+
+### Create a spin to win [POST /spin-to-wins]
+
+Creates a spin to win and its prizes. Add `?include=prizes` to get the prizes in the response.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|title|string|`Required` max: 255 characters, unique within the business|
+|description|string|`Optional` max: 999 characters|
+|status|string|`Required` `active` or `inactive`|
+|always_spin|boolean|`Required` `true` to let customers spin any number of times|
+|participation_count|integer|`Required` when `always_spin` is `false`. Number of times a customer can spin, 0 or more|
+|publish_date|string|`Required` First day, `YYYY-MM-DD`, today or later|
+|expiry_date|string|`Optional` Last day, `YYYY-MM-DD`, after `publish_date`. Omit for a spin that never expires|
+|available_branches|array|`Required` Branch IDs. None of them can be linked to another active spin that has not expired|
+|frequency_id|integer|`Optional` `1` - all day, `3` - on a schedule|
+|scheduled_start_time|string|`Required` when `frequency_id` is 3. `HH:MM`, business time|
+|scheduled_end_time|string|`Required` when `frequency_id` is 3. `HH:MM`, after `scheduled_start_time`|
+|scheduled_days|array|`Required` when `frequency_id` is 3. Days of the week, `1` (Monday) to `7` (Sunday)|
+|appearance|object|`Optional` Wheel colors. When sent, `primary_color`, `secondary_color` and `background_color` are all required (hex, max: 7 characters)|
+|popup_position|string|`Optional` `center`, `left` or `right`|
+|prizes|array|`Optional` The spin's prizes|
+|prizes.*.title|string|`Required` max: 255 characters, unique within the request|
+|prizes.*.description|string|`Optional` max: 255 characters|
+|prizes.*.type_id|integer|`Required` Prize type (see the table above)|
+|prizes.*.value|number|`Required` for types 2 and 3. 0-999|
+|prizes.*.offer_id|integer|`Required` for type 4. ID of an offer from List spin to win offers|
+|prizes.*.winners_number|integer|`Required` Maximum number of wins, 0 or more|
+|prizes.*.enabled|boolean|`Required` Whether the prize is on the wheel|
+|prizes.*.coefficient|number|`Required` Chance of winning, 0 to 1. The prizes' coefficients can add up to 1 at most|
+|prizes.*.frequency_number|integer|`Required` Maximum wins per period, 0 for no limit, at most `winners_number`|
+|prizes.*.frequency_range|integer|`Required` when `frequency_number` is more than 0. Length of the period|
+|prizes.*.frequency_operator|integer|`Required` Unit of the period: `1` - hours, `2` - days|
+
+Example
+
+```
+POST /spin-to-wins?include=prizes HTTP/1.1
+Host: api.kangaroorewards.com
+Authorization: Bearer eyJ0eXAiOiJKV1QiLC
+X-Application-Key: eyXai0XD7SLLzaOeJW
+Accept: application/vnd.kangaroorewards.api.v1+json;
+Content-Type: application/json
+
+{
+  "title": "Summer spin",
+  "description": "Spin the wheel for a prize",
+  "status": "active",
+  "always_spin": false,
+  "participation_count": 1,
+  "publish_date": "2027-06-01",
+  "expiry_date": "2027-08-31",
+  "available_branches": ["11ed2456d9c1f45da30fe2865c66d9cc"],
+  "frequency_id": 3,
+  "scheduled_start_time": "09:00",
+  "scheduled_end_time": "21:00",
+  "scheduled_days": [1, 2, 3, 4, 5],
+  "appearance": {
+    "primary_color": "#1f6feb",
+    "secondary_color": "#ffffff",
+    "background_color": "#0d1117"
+  },
+  "popup_position": "center",
+  "prizes": [
+    {
+      "title": "50 points",
+      "description": "50 bonus points",
+      "type_id": 2,
+      "value": 50,
+      "winners_number": 100,
+      "enabled": true,
+      "coefficient": 0.3,
+      "frequency_number": 10,
+      "frequency_range": 1,
+      "frequency_operator": 2
+    },
+    {
+      "title": "Free coffee coupon",
+      "type_id": 4,
+      "offer_id": 2505,
+      "winners_number": 20,
+      "enabled": true,
+      "coefficient": 0.1,
+      "frequency_number": 0,
+      "frequency_operator": 1
+    }
+  ]
+}
+```
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 44,
+            "title": "Summer spin",
+            "description": "Spin the wheel for a prize",
+            "participation_count": 1,
+            "always_spin": false,
+            "enabled": true,
+            "status": "active",
+            "appearance": {
+              "primary_color": "#1f6feb",
+              "secondary_color": "#ffffff",
+              "background_color": "#0d1117"
+            },
+            "popup_position": "center",
+            "publish_date": "2027-06-01",
+            "expiry_date": "2027-08-31",
+            "available_branches": [
+              "11ed2456d9c1f45da30fe2865c66d9cc"
+            ],
+            "frequency_id": 3,
+            "scheduled_start_time": "09:00",
+            "scheduled_end_time": "21:00",
+            "scheduled_days": [1, 2, 3, 4, 5],
+            "created_at": "2027-05-20T15:33:58+00:00",
+            "updated_at": "2027-05-20T15:33:58+00:00",
+            "prizes": [
+              {
+                "id": 95,
+                "title": "50 points",
+                "description": "50 bonus points",
+                "winners_number": 100,
+                "value": 50,
+                "type_id": 2,
+                "frequency_number": 10,
+                "frequency_range": 1,
+                "frequency_operator": 2,
+                "coefficient": 0.3,
+                "available": true,
+                "enabled": true,
+                "created_at": "2027-05-20T15:33:58+00:00",
+                "updated_at": "2027-05-20T15:33:58+00:00"
+              },
+              {
+                "id": 96,
+                "title": "Free coffee coupon",
+                "description": "",
+                "winners_number": 20,
+                "value": 0,
+                "type_id": 4,
+                "frequency_number": 0,
+                "frequency_range": 0,
+                "frequency_operator": 1,
+                "coefficient": 0.1,
+                "available": true,
+                "enabled": true,
+                "created_at": "2027-05-20T15:33:58+00:00",
+                "updated_at": "2027-05-20T15:33:58+00:00",
+                "offer": {
+                  "id": 2505,
+                  "type": "discount_amount",
+                  "type_id": 10,
+                  "title": "Free coffee",
+                  "...": "all other offer attributes, as in Offers"
+                }
+              }
+            ]
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "available_branches": [
+            "Some or all of the selected branches are already linked to an active spin."
+          ],
+          "prizes.1.value": [
+            "The value field is required for type_id 2 or 3."
+          ],
+          "prizes": [
+            "Total prize coefficient cannot exceed 1."
+          ]
+        }
+
+## Spin to Win Offers [/spin-to-wins/offers]
+
+### List spin to win offers [GET]
+
+Returns the offers that can be used as a type 4 prize: the business's enabled, unexpired targeted offers of type free product (8), percentage discount (9) or amount discount (10). Not paginated.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 2505,
+              "points": 0,
+              "expires_at": "2038-01-18T19:00:00-05:00",
+              "publish_at": "2027-05-01T00:00:00-04:00",
+              "status": "active",
+              "enabled": true,
+              "discount_value": 2,
+              "type": "discount_amount",
+              "type_id": 10,
+              "targeted_offer_flag": 1,
+              "title": "Free coffee",
+              "description": "",
+              "never_expires_flag": true,
+              "images": [],
+              "offer_languages": [
+                {
+                  "id": 2665,
+                  "language_id": 1,
+                  "offer_title": "Free coffee",
+                  "offer_link": "",
+                  "offer_description": "",
+                  "offer_terms_conditions": "",
+                  "offer_product": "",
+                  "language": {
+                    "id": 1,
+                    "abbreviation": "en",
+                    "name": "English"
+                  }
+                }
+              ],
+              "...": "all other offer attributes, as in Offers"
+            }
+          ]
+        }
+
+## Spin to Win [/spin-to-wins/{id}{?include}]
+
+`{id}` is the spin to win ID. A spin that does not exist or belongs to another business returns `404`.
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+
+### Retrieve a spin to win [GET]
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|include|string|`Optional.` Comma-separated: `prizes` (enabled prizes), `prizes-left` (only the prizes still available), `prize_details` (win counts per prize, with `prizes` or `prizes-left`), `details` (participation counts)|
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+    + include: prizes,details (string, optional) - Related data to include
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 44,
+            "title": "Summer spin",
+            "...": "all other spin to win attributes, as in List spin to wins",
+            "prizes": [
+              {
+                "id": 95,
+                "title": "50 points",
+                "description": "50 bonus points",
+                "winners_number": 100,
+                "value": 50,
+                "type_id": 2,
+                "frequency_number": 10,
+                "frequency_range": 1,
+                "frequency_operator": 2,
+                "coefficient": 0.3,
+                "available": true,
+                "enabled": true,
+                "created_at": "2027-05-20T15:33:58+00:00",
+                "updated_at": "2027-05-20T15:33:58+00:00"
+              }
+            ],
+            "details": {
+              "participants": 6,
+              "without_prizes": 4,
+              "winners": 2,
+              "pending": 0,
+              "expired": 0
+            }
+          }
+        }
+
++ Response 404 (application/json)
+
+        {
+          "error": {
+            "status_code": 404,
+            "message": "Not found",
+            "description": "The requested information could not be found. Please verify your details and try again.",
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a spin to win [PUT]
+
+Updates the spin to win. Send the same fields as in Create a spin to win, with these differences:
+
+- `prizes` is optional. To change a prize, send its `id` in `prizes.*.id` (a prize of this spin); prizes without an `id` are added. Prizes that are not sent are kept. To take a prize off the wheel, send it with `enabled: false`.
+- Once `publish_date` has passed, it cannot be changed (`The publish date cannot be updated after it is due.`), and branches can be added but not removed (`Existing branches cannot be removed once the spin has reached its publish date.`).
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "title": "Summer spin",
+              "status": "active",
+              "always_spin": false,
+              "participation_count": 2,
+              "publish_date": "2027-06-01",
+              "expiry_date": "2027-09-15",
+              "available_branches": ["11ed2456d9c1f45da30fe2865c66d9cc"],
+              "prizes": [
+                {
+                  "id": 95,
+                  "title": "50 points",
+                  "type_id": 2,
+                  "value": 50,
+                  "winners_number": 150,
+                  "enabled": true,
+                  "coefficient": 0.3,
+                  "frequency_number": 10,
+                  "frequency_range": 1,
+                  "frequency_operator": 2
+                }
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 44,
+            "title": "Summer spin",
+            "participation_count": 2,
+            "expiry_date": "2027-09-15",
+            "...": "all other spin to win attributes, as in List spin to wins"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "publish_date": [
+            "The publish date cannot be updated after it is due."
+          ]
+        }
+
+## Spin to Win Status [/spin-to-wins/{id}/status]
+
+### Update a spin to win status [PATCH]
+
+Activates or deactivates the spin. `status` is `active` or `inactive`. A spin cannot be activated while one of its branches is linked to another active spin.
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "status": "inactive"
+            }
+
++ Response 204
+
++ Response 400 (application/json)
+
+        {
+          "error": {
+            "status_code": 400,
+            "message": "One or more branches are already assigned to another active spin.",
+            "description": "The request was unacceptable, often due to missing a required parameter.",
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+## Spin to Win Participants [/spin-to-wins/{id}/participants]
+
+### Participate [POST]
+
+Spins the wheel for a customer and returns the result. The employee needs the permission to update draws.
+
+The participation is refused when the customer has used all of their spins (`participation_count`) or when no prize is left; these checks are skipped when `always_spin` is `true`.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|customer|object|`Required` `{"id": "<customer ID>"}`, a customer of the business|
+|reward_status|string|`Optional` `instant` (default): a won prize is given to the customer right away. `delayed`: the prize stays pending (status 2)|
+
+**Participation attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Participation ID|
+|customer|object|The customer (see Customers)|
+|prize|object|The prize won (see Prize attributes). Not returned when the customer won nothing|
+|status|integer|`1` - no prize, `2` - prize pending, `3` - prize expired, `4` - prize won|
+|created_at|string|Participation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "customer": {
+                "id": "11ed8f0a6c2b4d0e9a1fe2865c66d9cc"
+              },
+              "reward_status": "instant"
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 324,
+            "customer": {
+              "id": "11ed8f0a6c2b4d0e9a1fe2865c66d9cc",
+              "email": "jane.doe@example.com",
+              "first_name": "Jane",
+              "last_name": "Doe",
+              "...": "all other customer attributes, as in Customers"
+            },
+            "prize": {
+              "id": 95,
+              "title": "50 points",
+              "description": "50 bonus points",
+              "winners_number": 100,
+              "value": 50,
+              "type_id": 2,
+              "frequency_number": 10,
+              "frequency_range": 1,
+              "frequency_operator": 2,
+              "coefficient": 0.3,
+              "available": true,
+              "enabled": true,
+              "created_at": "2027-05-20T15:33:58+00:00",
+              "updated_at": "2027-05-20T15:33:58+00:00"
+            },
+            "created_at": "2027-06-02T14:06:18+00:00",
+            "updated_at": "2027-06-02T14:06:18+00:00",
+            "status": 4
+          }
+        }
+
++ Response 400 (application/json)
+
+        {
+          "error": {
+            "status_code": 400,
+            "message": "Bad Request",
+            "description": "Customer max participation number reached.",
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "customer.id": [
+            "The customer.id field is invalid."
+          ]
+        }
+
+## Spin to Win Participant Prizes [/spin-to-wins/{id}/participants-prizes{?customer_id,page,per_page}]
+
+### List participations [GET]
+
+Returns the spin's participations, newest first, with the same attributes as Participate. Uses simple pagination (no `total`).
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|customer_id|string|`Optional.` Filter by customer ID, the operator is “eq” or “in” (comma-separated IDs), as in the example below|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of participations per page. Default value 15|
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+    + customer_id: `eq|11ed8f0a6c2b4d0e9a1fe2865c66d9cc` (string, optional) - Customer filter
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Number of participations per page
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 332,
+              "customer": {
+                "id": "11ed8f0a6c2b4d0e9a1fe2865c66d9cc",
+                "email": "jane.doe@example.com",
+                "first_name": "Jane",
+                "last_name": "Doe",
+                "...": "all other customer attributes, as in Customers"
+              },
+              "created_at": "2027-06-02T15:39:28+00:00",
+              "updated_at": "2027-06-02T15:39:28+00:00",
+              "status": 1
+            },
+            {
+              "id": 324,
+              "customer": {
+                "id": "11ed8f0a6c2b4d0e9a1fe2865c66d9cc",
+                "...": "all other customer attributes, as in Customers"
+              },
+              "prize": {
+                "id": 95,
+                "title": "50 points",
+                "...": "all other prize attributes"
+              },
+              "created_at": "2027-06-02T14:06:18+00:00",
+              "updated_at": "2027-06-02T14:06:18+00:00",
+              "status": 4
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/spin-to-wins/44/participants-prizes?page=1",
+            "last": null,
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "current_page_url": "https://api.kangaroorewards.com/spin-to-wins/44/participants-prizes?page=1",
+            "from": 1,
+            "path": "https://api.kangaroorewards.com/spin-to-wins/44/participants-prizes",
+            "per_page": 15,
+            "to": 2
+          }
+        }
+
+## Spin to Win Winners [/spin-to-wins/{id}/winners{?page,per_page}]
+
+### List winners [GET]
+
+Returns the customers who won a prize (status 4), newest first.
+
+**Winner attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|name|string|Customer's first and last name, joined without a space|
+|email|string|Customer's email, or `null`|
+|phone|string|Customer's phone, or `null`|
+|prize|string|Title of the prize won|
+|created_at|string|Participation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+    + page: 1 (number, optional) - Page to return
+    + per_page: 15 (number, optional) - Number of winners per page, maximum 100
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "name": "JaneDoe",
+              "email": "jane.doe@example.com",
+              "phone": null,
+              "prize": "50 points",
+              "created_at": "2027-06-02T14:06:18+00:00",
+              "updated_at": "2027-06-02T14:06:18+00:00"
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/spin-to-wins/44/winners?page=1",
+            "last": "https://api.kangaroorewards.com/spin-to-wins/44/winners?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/spin-to-wins/44/winners",
+            "per_page": 15,
+            "to": 1,
+            "total": 1
+          }
+        }
+
+## Spin to Win Winners Export [/spin-to-wins/{id}/winners/export]
+
+### Export winners [POST]
+
+Exports the winners to a CSV file (name, email, phone, prize, date) in the background. The file is emailed to the employee who owns the access token.
+
++ Parameters
+    + id: 44 (number, required) - Spin to win ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 202 (application/json)
+
+        {
+          "status_code": 202,
+          "message": "Request Accepted",
+          "description": "Your spin to win winners export will be sent to you by email in a few minutes"
+        }
