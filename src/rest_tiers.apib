@@ -3,9 +3,63 @@ Business tier setup and tier levels
 
 # Group Tiers
 
-### GET /tiers
+A business has one tier program. The program sets how customers move between tier levels (for example Silver, Gold, Platinum): by what they spend, the points they earn or their visits, during a cycle of months. Tier perks are the benefits of each tier level.
 
-List Tiers.
+**Tier program attributes** (Retrieve, Create and Update a tier program)
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Tier program ID|
+|active|boolean|Whether the tier program is active|
+|calculation_settings.type|integer|`0` - customers' tiers are evaluated every day on the current cycle, `2` - tiers are set manually|
+|calculation_settings.criteria|array|What customers need to reach, in order of priority: `1` - spend, `2` - points, `3` - visits|
+|calculation_settings.combine_all_criteria|boolean|`true` - a customer must reach every criterion of a level, `false` - at least one|
+|calculation_settings.include_bonus_and_multiplier|boolean|Whether bonus and multiplied points count towards the points target|
+|cycle_settings.start_type|integer|`1` - each customer's cycle starts on their registration month, `2` - all cycles start on `start_month`|
+|cycle_settings.cycle_type|integer|`1` - tiers are reset at the end of each cycle, `2` - tiers are never reset (counted from `start_year`)|
+|cycle_settings.period|integer|Cycle length in months, or `null`|
+|cycle_settings.start_month|integer|Kickoff month, 1-12, or `null`|
+|cycle_settings.start_year|integer|With `cycle_type` 2: the year activity is counted from, or `null`|
+|daily_evaluation_settings.upgrade_type|integer|`1` - an upgrade keeps the customer's current cycle, `2` - an upgrade starts a new cycle|
+|daily_evaluation_settings.downgrade_type|integer|`1` - at the end of a cycle the tier is reset (the grace period applies), `2` - at the end of a cycle the tier is recalculated from the last cycle's activity|
+|daily_evaluation_settings.grace_period|integer|Months a customer keeps their tier after the cycle ends, 1-12, or `null`. Used with `upgrade_type` 1 and `downgrade_type` 1|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+|tier_levels|array|With `include=tier_levels`: the tier levels (see Tier level attributes)|
+
+**Tier level attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Tier level ID|
+|spend_target|integer|Amount to spend to reach the level|
+|points_target|integer|Points to earn to reach the level|
+|visits_target|integer|Visits to reach the level|
+|languages|array|Level name per language: `language_id`, `title`. Language 1 (English) is the main name|
+|created_at|string|Creation date, ISO 8601|
+|updated_at|string|Last update, ISO 8601|
+
+**Tier perk attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Tier perk ID|
+|title|string|Perk title. For a perk linked to an offer or a reward, the English title of that offer or reward|
+|tier_id|integer|Tier level ID|
+|offer_id|integer|ID of the linked offer, or `null`|
+|redemption_id|integer|ID of the linked reward (see Rewards), or `null`|
+|offer|object|The linked offer: `id`, `offer_languages`, or `null`|
+|redemption|object|The linked reward: `id`, `reward_languages`, or `null`|
+|catalog_item|object|Same as `redemption`|
+|enabled|boolean|`false` when the linked offer or reward no longer exists|
+|is_expired|boolean|`true` when the linked offer or reward has expired|
+|languages|array|Perk title per language: `language_id`, `title`, `language`|
+
+## Tiers [/tiers{?page,per_page,relationships}]
+
+### List tiers [GET]
+
+Returns the business's tier program in the format below. Retrieve a tier program returns the newer format, which Create and Update also use.
 
 **Query Parameters**
 
@@ -126,6 +180,866 @@ Response Body
     + Attributes
         - data (Tiers Base)
 
+### Create a tier program [POST /tiers]
+
+Creates the business's tier program, active. A business can have only one tier program: when it already has one, the request returns `403`. Add the tier levels afterwards with Create tier levels.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|calculation_settings.type|integer|`Required` `0` - daily evaluation, `2` - manual. With `2`, no other field is needed or saved|
+|calculation_settings.criteria|array|`Required` 1 to 3 different criteria, in order of priority: `1` - spend, `2` - points, `3` - visits|
+|calculation_settings.combine_all_criteria|boolean|`Required` `true` - all criteria, `false` - at least one|
+|calculation_settings.include_bonus_and_multiplier|boolean|`Required` Count bonus and multiplied points|
+|cycle_settings.start_type|integer|`Required` `1` - registration month, `2` - kickoff month|
+|cycle_settings.cycle_type|integer|`Required` `1` - reset at the end of each cycle, `2` - no reset|
+|cycle_settings.period|integer|`Required` when `cycle_type` is 1. Cycle length in months, 1-48|
+|cycle_settings.start_month|integer|`Required` when `start_type` is 2. Kickoff month, 1-12|
+|cycle_settings.start_year|integer|`Required` when `cycle_type` is 2. 2019 to the current year|
+|daily_evaluation_settings.upgrade_type|integer|`Required` when `calculation_settings.type` is 0 and `cycle_type` is 1, not allowed otherwise. `1` or `2`|
+|daily_evaluation_settings.downgrade_type|integer|`Required` when `calculation_settings.type` is 0 and `cycle_type` is 1, not allowed otherwise. `1` or `2`|
+|daily_evaluation_settings.grace_period|integer|`Optional` Same conditions. Grace period in months, 1-12|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "calculation_settings": {
+                "type": 0,
+                "criteria": [1, 2],
+                "combine_all_criteria": false,
+                "include_bonus_and_multiplier": true
+              },
+              "cycle_settings": {
+                "start_type": 2,
+                "cycle_type": 1,
+                "period": 12,
+                "start_month": 1
+              },
+              "daily_evaluation_settings": {
+                "upgrade_type": 1,
+                "downgrade_type": 1,
+                "grace_period": 3
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 22,
+            "active": true,
+            "calculation_settings": {
+              "type": 0,
+              "criteria": [1, 2],
+              "combine_all_criteria": false,
+              "include_bonus_and_multiplier": true
+            },
+            "cycle_settings": {
+              "start_type": 2,
+              "cycle_type": 1,
+              "period": 12,
+              "start_month": 1,
+              "start_year": null
+            },
+            "daily_evaluation_settings": {
+              "upgrade_type": 1,
+              "downgrade_type": 1,
+              "grace_period": 3
+            },
+            "created_at": "2027-01-05T13:37:53+00:00",
+            "updated_at": "2027-01-05T13:37:53+00:00"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "cycle_settings.start_month": [
+            "The cycle settings.start month field is required."
+          ],
+          "daily_evaluation_settings": [
+            "Daily evaluation settings are applicable when calculation type is set to daily evaluation with active cycle."
+          ]
+        }
+
+## Tier Customer Stats [/tiers/customer-stats]
+
+### Count customers per tier level [GET]
+
+Returns the number of customers in each tier level, from the highest level to the lowest, and the number of customers without a tier (`"id": null`). Returns `{"data": []}` when the business has no tier program.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 525,
+              "name": "Platinum",
+              "count": 12
+            },
+            {
+              "id": 524,
+              "name": "Gold",
+              "count": 48
+            },
+            {
+              "id": 523,
+              "name": "Silver",
+              "count": 310
+            },
+            {
+              "id": null,
+              "name": "Unassigned",
+              "count": 1250
+            }
+          ]
+        }
+
+## Tier Program [/tiers/{id}{?include}]
+
+`{id}` is the tier program ID. A tier program that does not exist or belongs to another business returns `403`.
+
++ Parameters
+    + id: 22 (number, required) - Tier program ID
+
+### Retrieve a tier program [GET]
+
+Add `include=tier_levels` to get the tier levels. In this response a level's `languages` holds only the English name; use List tier levels for every language.
+
++ Parameters
+    + id: 22 (number, required) - Tier program ID
+    + include: tier_levels (string, optional) - Related data to include
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 22,
+            "active": true,
+            "calculation_settings": {
+              "type": 0,
+              "criteria": [1, 2],
+              "combine_all_criteria": false,
+              "include_bonus_and_multiplier": true
+            },
+            "cycle_settings": {
+              "start_type": 2,
+              "cycle_type": 1,
+              "period": 12,
+              "start_month": 1,
+              "start_year": null
+            },
+            "daily_evaluation_settings": {
+              "upgrade_type": 1,
+              "downgrade_type": 1,
+              "grace_period": 3
+            },
+            "created_at": "2027-01-05T13:37:53+00:00",
+            "updated_at": "2027-01-05T13:37:53+00:00",
+            "tier_levels": [
+              {
+                "id": 523,
+                "spend_target": 300,
+                "points_target": 3000,
+                "visits_target": 0,
+                "languages": [
+                  {
+                    "language_id": 1,
+                    "title": "Silver"
+                  }
+                ],
+                "created_at": "2027-01-05T13:40:30+00:00",
+                "updated_at": "2027-01-05T13:40:30+00:00"
+              }
+            ]
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a tier program [PUT]
+
+Replaces the tier program settings. Send the same fields as in Create a tier program. `PATCH` behaves the same way. The program's `active` state does not change.
+
++ Parameters
+    + id: 22 (number, required) - Tier program ID
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "calculation_settings": {
+                "type": 0,
+                "criteria": [1],
+                "combine_all_criteria": false,
+                "include_bonus_and_multiplier": false
+              },
+              "cycle_settings": {
+                "start_type": 1,
+                "cycle_type": 1,
+                "period": 6
+              },
+              "daily_evaluation_settings": {
+                "upgrade_type": 2,
+                "downgrade_type": 1
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 22,
+            "active": true,
+            "...": "all tier program attributes, as in Retrieve a tier program"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "calculation_settings.criteria.1": [
+            "The calculation_settings.criteria.1 field has a duplicate value."
+          ]
+        }
+
+## Tier Levels [/tiers/{id}/levels]
+
+`{id}` is the tier program ID. A tier program that does not exist or belongs to another business returns `403`.
+
++ Parameters
+    + id: 22 (number, required) - Tier program ID
+
+### List tier levels [GET]
+
+Returns the program's tier levels, with their names in every language. Not paginated.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 523,
+              "spend_target": 300,
+              "points_target": 3000,
+              "visits_target": 0,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Silver"
+                },
+                {
+                  "language_id": 2,
+                  "title": "Argent"
+                }
+              ],
+              "created_at": "2027-01-05T13:40:30+00:00",
+              "updated_at": "2027-01-05T13:40:30+00:00"
+            },
+            {
+              "id": 524,
+              "spend_target": 700,
+              "points_target": 7000,
+              "visits_target": 0,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Gold"
+                }
+              ],
+              "created_at": "2027-01-05T13:40:30+00:00",
+              "updated_at": "2027-01-05T13:40:30+00:00"
+            }
+          ]
+        }
+
+### Create tier levels [POST]
+
+Adds tier levels to the program and returns the created levels.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|tier_levels|array|`Required` At least one tier level|
+|tier_levels.*.spend_target|integer|`Required` when the program's criteria include spend (1). 0-999999|
+|tier_levels.*.points_target|integer|`Required` when the program's criteria include points (2). 0-999999|
+|tier_levels.*.visits_target|integer|`Required` when the program's criteria include visits (3). 0-999999|
+|tier_levels.*.languages|array|`Required` Level name per language, each language once. Include language 1 (English): it is the main name|
+|tier_levels.*.languages.*.language_id|integer|`Required` Language ID|
+|tier_levels.*.languages.*.title|string|`Required` max: 100 characters|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "tier_levels": [
+                {
+                  "spend_target": 300,
+                  "points_target": 3000,
+                  "languages": [
+                    {"language_id": 1, "title": "Silver"},
+                    {"language_id": 2, "title": "Argent"}
+                  ]
+                },
+                {
+                  "spend_target": 700,
+                  "points_target": 7000,
+                  "languages": [
+                    {"language_id": 1, "title": "Gold"}
+                  ]
+                }
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 523,
+              "spend_target": 300,
+              "points_target": 3000,
+              "visits_target": 0,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Silver"
+                },
+                {
+                  "language_id": 2,
+                  "title": "Argent"
+                }
+              ],
+              "created_at": "2027-01-05T13:40:30+00:00",
+              "updated_at": "2027-01-05T13:40:30+00:00"
+            },
+            {
+              "id": 524,
+              "...": "all tier level attributes"
+            }
+          ]
+        }
+
++ Response 422 (application/json)
+
+        {
+          "tier_levels.0.points_target": [
+            "The tier levels.0.points target field is required."
+          ]
+        }
+
+### Create or update tier levels [PUT]
+
+Updates the levels sent with an `id` and creates the ones without an `id`. Levels that are not sent are kept. Returns all of the program's tier levels. Fields are the same as in Create tier levels, plus:
+
+|Name|Type|Description|
+|-----|----|-----------|
+|tier_levels.*.id|integer|`Optional` ID of an existing tier level to update|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "tier_levels": [
+                {
+                  "id": 523,
+                  "spend_target": 400,
+                  "points_target": 4000,
+                  "languages": [
+                    {"language_id": 1, "title": "Silver"}
+                  ]
+                },
+                {
+                  "spend_target": 1500,
+                  "points_target": 15000,
+                  "languages": [
+                    {"language_id": 1, "title": "Platinum"}
+                  ]
+                }
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 523,
+              "spend_target": 400,
+              "points_target": 4000,
+              "...": "all tier level attributes"
+            },
+            {
+              "id": 524,
+              "...": "all tier level attributes"
+            },
+            {
+              "id": 525,
+              "spend_target": 1500,
+              "points_target": 15000,
+              "...": "all tier level attributes"
+            }
+          ]
+        }
+
++ Response 422 (application/json)
+
+        {
+          "tier_levels.0.id": [
+            "The selected tier level does not exist or is not enabled for this tier program."
+          ]
+        }
+
+## Tier Level [/tiers/{id}/levels/{level_id}]
+
+### Delete a tier level [DELETE]
+
+Deletes the tier level. Customers in this level have their tier recalculated in the background, except customers whose tier was set manually. When the last level is deleted, the tier program is deactivated. A level that does not exist or was deleted returns `403`.
+
++ Parameters
+    + id: 22 (number, required) - Tier program ID
+    + level_id: 525 (number, required) - Tier level ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
+
+## Tier Perks [/tier-perks]
+
+Every tier perk endpoint returns `403` when the business has no tier program.
+
+### List tier perks [GET]
+
+Returns the perks of all enabled tier levels. Not paginated.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 136,
+              "title": "Free drink upgrade",
+              "tier_id": 523,
+              "offer_id": null,
+              "redemption_id": null,
+              "offer": null,
+              "redemption": null,
+              "catalog_item": null,
+              "enabled": true,
+              "is_expired": false,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Free drink upgrade",
+                  "language": {
+                    "id": 1,
+                    "abbreviation": "en",
+                    "name": "English"
+                  }
+                },
+                {
+                  "language_id": 2,
+                  "title": "Boisson surclassée gratuite",
+                  "language": {
+                    "id": 2,
+                    "abbreviation": "fr",
+                    "name": "Français"
+                  }
+                }
+              ]
+            },
+            {
+              "id": 137,
+              "title": "Free coffee and muffin",
+              "tier_id": 524,
+              "offer_id": 10,
+              "redemption_id": null,
+              "offer": {
+                "id": 10,
+                "offer_languages": [
+                  {
+                    "id": 10,
+                    "language_id": 1,
+                    "offer_title": "Free coffee and muffin",
+                    "offer_link": null,
+                    "offer_description": "Get a free coffee and muffin",
+                    "offer_terms_conditions": "",
+                    "offer_product": "",
+                    "language": {
+                      "id": 1,
+                      "abbreviation": "en",
+                      "name": "English"
+                    }
+                  }
+                ]
+              },
+              "redemption": null,
+              "catalog_item": null,
+              "enabled": true,
+              "is_expired": false,
+              "languages": [
+                {
+                  "language_id": 1,
+                  "title": "Free coffee and muffin",
+                  "language": {
+                    "id": 1,
+                    "abbreviation": "en",
+                    "name": "English"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+
+### Create a tier perk [POST]
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|title|string|`Required` Perk title|
+|tier_id|integer|`Required` ID of an enabled tier level of the business|
+|offer_id|integer|`Optional` ID of an offer of the business to link to the perk|
+|punch_item_id|integer|`Optional` ID of a reward of the business to link to the perk|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "title": "Free drink upgrade",
+              "tier_id": 523
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 140,
+            "title": "Free drink upgrade",
+            "tier_id": 523,
+            "offer_id": null,
+            "redemption_id": null,
+            "offer": null,
+            "redemption": null,
+            "catalog_item": null,
+            "enabled": true,
+            "is_expired": false,
+            "languages": [
+              {
+                "language_id": 1,
+                "title": "Free drink upgrade",
+                "language": {
+                  "id": 1,
+                  "abbreviation": "en",
+                  "name": "English"
+                }
+              }
+            ]
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "tier_id": [
+            "The selected tier status id is invalid."
+          ]
+        }
+
+### Create or update tier perks [PATCH]
+
+Creates or updates several perks at once and returns all of the business's perks (as in List tier perks). A perk with an `id` is updated; a perk without one is created. Perks that are not sent are kept.
+
+A perk is either linked to an offer or a reward (`offer_id` or `redemption_id`; its title is taken from the offer or reward), or has its own title per language (`languages`), not both.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|perks|array|`Required` Perks to create or update|
+|perks.*.id|integer|`Optional` ID of an existing perk to update|
+|perks.*.tier_id|integer|`Required` when creating, not allowed when updating. ID of an enabled tier level|
+|perks.*.offer_id|integer|`Optional` ID of an offer to link|
+|perks.*.redemption_id|integer|`Optional` ID of a reward to link|
+|perks.*.languages|array|`Required` when no offer or reward is linked. Title per language, each language once: `language_id`, `title` (max: 255 characters). Language 1 (English) is the main title|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "perks": [
+                {
+                  "id": 136,
+                  "languages": [
+                    {"language_id": 1, "title": "Free drink upgrade"},
+                    {"language_id": 2, "title": "Boisson surclassée gratuite"}
+                  ]
+                },
+                {
+                  "tier_id": 524,
+                  "offer_id": 10
+                }
+              ]
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 136,
+              "title": "Free drink upgrade",
+              "tier_id": 523,
+              "...": "all tier perk attributes, as in List tier perks"
+            },
+            {
+              "id": 141,
+              "title": "Free coffee and muffin",
+              "tier_id": 524,
+              "offer_id": 10,
+              "...": "all tier perk attributes, as in List tier perks"
+            }
+          ]
+        }
+
++ Response 422 (application/json)
+
+        {
+          "perks.1.tier_id": [
+            "The tier id is required when creating a perk."
+          ],
+          "perks.0.languages": [
+            "Languages should not be provided when offer or redemption is set."
+          ]
+        }
+
+## Tier Perks by Tier Level [/tier-perks/tier/{id}]
+
+### List a tier level's perks [GET]
+
+Returns the perks of one tier level, with the same attributes as List tier perks. An unknown tier level returns an empty list.
+
++ Parameters
+    + id: 523 (number, required) - Tier level ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 136,
+              "title": "Free drink upgrade",
+              "tier_id": 523,
+              "...": "all tier perk attributes, as in List tier perks"
+            }
+          ]
+        }
+
+## Tier Perks by Offer [/tier-perks/offer/{id}]
+
+### List an offer's tier perks [GET]
+
+Returns the perks linked to an offer, with the same attributes as List tier perks. An unknown offer returns an empty list.
+
++ Parameters
+    + id: 10 (number, required) - Offer ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 137,
+              "title": "Free coffee and muffin",
+              "tier_id": 524,
+              "offer_id": 10,
+              "...": "all tier perk attributes, as in List tier perks"
+            }
+          ]
+        }
+
+## Tier Perks by Reward [/tier-perks/catalog-item/{id}]
+
+### List a reward's tier perks [GET]
+
+Returns the perks linked to a reward (catalog item), with the same attributes as List tier perks. An unknown reward returns an empty list.
+
++ Parameters
+    + id: 3170 (number, required) - Reward ID
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 142,
+              "title": "Free dessert",
+              "tier_id": 525,
+              "offer_id": null,
+              "redemption_id": 3170,
+              "...": "all tier perk attributes, as in List tier perks"
+            }
+          ]
+        }
+
+## Tier Perk [/tier-perks/{id}]
+
+`{id}` is the tier perk ID. A perk that does not exist, was deleted or belongs to another business returns `403`.
+
++ Parameters
+    + id: 136 (number, required) - Tier perk ID
+
+### Update a tier perk [PUT]
+
+`PATCH` behaves the same way. The perk's tier level cannot be changed.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|title|string|`Required` Perk title|
+|enabled|boolean|`Required` Accepted but not applied: use Delete a tier perk to remove a perk|
+|offer_id|integer|`Optional` ID of an offer to link. Omit it to unlink|
+|punch_item_id|integer|`Optional` ID of a reward to link. Omit it to unlink|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "title": "Free drink upgrade (any size)",
+              "enabled": true
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 136,
+            "title": "Free drink upgrade (any size)",
+            "tier_id": 523,
+            "...": "all tier perk attributes, as in List tier perks"
+          }
+        }
+
+### Delete a tier perk [DELETE]
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 204
 
 # Data Structures
 
