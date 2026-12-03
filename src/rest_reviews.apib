@@ -350,82 +350,14 @@ Response Body
         + file_types (array)
             + `The file types field is required.` (string)
 
-## List reviews for the website [/bff/web/published-reviews]
-
-### List published reviews [GET]
-The reviews displayed on the website are filtered and configured by the review app's settings. This endpoint only returns reviews that match those settings, and the results are sorted accordingly.
-
-*Body parameters*
-|Name|Type|Description|
-|-----|----|-----------|
-|page|integer|`Optional.` Provide this to retrieve the next set of results for your original query. Default value page=1|
-|per_page|integer|`Optional.` Provide this to set the number of items in the page. Default value 15, Maximum value 100|
-|include|string|`Optional.` Optionally include=review_replies.|
-
-Example
-
-```
-GET /bff/web/published-reviews?include=review_replies HTTP/1.1
-Host: api.kangaroorewards.com
-Authorization: Bearer eyJ0eXAiOiJKV1QiLC
-X-Application-Key: eyXai0XD7SLLzaOeJW
-Accept: application/vnd.kangaroorewards.api.v1+json;
-Content-Type: application/json
-X-Store-Domain: example.com
-```
-
-Response Body
-```
-{
-	"data": [
-		{
-			"id": "61808119-7567-41c5-a183-389bf9819ccb",
-			"created_at": "2024-06-26T23:13:08+00:00",
-			"reviewer_email": "lisa@example.com",
-			"reviewer_name": "Lisa",
-			"rating": 5,
-			"title": "Good",
-			"comment": "Great leggings. For size reference, I ordered a medium and am 5’9, 155 lbs, with a long torso.",
-			"product_id": "09383628200",
-			"product_title": null,
-			"photos": null,
-			"videos": null,
-			"type": 1,
-			"review_source": 1,
-			"published": false,
-			"verified_buyer": false,
-			"review_replies": [
-			    {
-			        "id": "36f04d79-4116-4fb3-8d08-50581be3fa67",
-                    "created_at": "2024-07-11T15:55:03+00:00",
-                    "body": "Reply - 01",
-                    "public": true
-                }
-            ]
-		}
-	]
-}
-```
-
-+ Request (application/json)
-    + Headers
-
-            Authorization: Bearer <access_token>
-            X-Application-Key: <X-Application-Key>
-            Accept: application/vnd.kangaroorewards.api.v1+json;
-            X-Store-Domain: <store_domain>;
-
-
-+ Response 200 (application/json)
-    + Attributes
-        - data (array[ReviewsListResponse])
-
-+ Response 401 (application/json)
-    + Attributes (Reviews Error 401)
-
 ## Review Replies [/reviews/{id}/replies]
 
-### Create a review reply[POST]
++ Parameters
+    + id: `2a6c99d6-195c-47a1-86ee-9b3f5ae8bdaf` (string, required) - The review ID
+
+### Create a review reply [POST]
+
+Adds a reply to a review. A public reply is shown with the review on the website. A private reply is not shown: it is emailed to the reviewer.
 
 *Body parameters*
 |Name|Type|Description|
@@ -468,6 +400,72 @@ X-Store-Domain: example.com
     + Attributes
         + body: `The review body field is required.`
         + public: `The public field is required`.
+
+## Reviews Analysis [/reviews-analysis{?date_from,date_to}]
+
+### Get the reviews analysis [GET]
+
+Returns review statistics for the store. Without dates, it returns the last 7, 14 and 30 days. With `date_from` or `date_to`, it returns only `customRange`.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|date_from|string|`Optional.` Start of the custom range, ISO 8601 with offset, e.g. `2026-11-01T00:00:00-05:00`. Default value: 30 days ago|
+|date_to|string|`Optional.` End of the custom range, ISO 8601 with offset. Default value: now|
+
+**Period attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|reviews_count|integer|Reviews received|
+|requests_count|integer|Review request emails sent|
+|average_rating|number|Average rating, 2 decimals. `0` without reviews|
+|revenue|number|Sales of the store's orders in the period, 2 decimals|
+
+`last7Days`, `last14Days`, `last30Days` and `customRange` are each a period object, or `null`.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+            X-Store-Domain: <store_domain>;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "last7Days": {
+              "reviews_count": 12,
+              "requests_count": 40,
+              "average_rating": 4.58,
+              "revenue": 3250.4
+            },
+            "last14Days": {
+              "reviews_count": 21,
+              "requests_count": 77,
+              "average_rating": 4.52,
+              "revenue": 6120.85
+            },
+            "last30Days": {
+              "reviews_count": 45,
+              "requests_count": 160,
+              "average_rating": 4.49,
+              "revenue": 13985.1
+            },
+            "customRange": null
+          }
+        }
+
++ Response 401 (application/json)
+    + Attributes (Reviews Error 401)
+
++ Response 422 (application/json)
+    + Attributes
+        + date_from (array)
+            + `The date from does not match the format Y-m-d\TH:i:sP.` (string)
 
 ## Reviews app settings [/review-app-settings]
 

@@ -1,0 +1,538 @@
+# Group Review Rules
+
+A review rule rewards customers who leave a product review on the business's online store, through an e-commerce integration (for example Shopify, WooCommerce, BigCommerce or Judge.me). The reward is points or an offer.
+
+When a review comes in, the rules of the integration's branch are checked in `priority` order (lowest first). The first rule whose conditions the review meets gives the reward. A condition set to `0` is not checked. For Judge.me reviews, rules with `tiers` are checked first, then rules with `external_customer_types`, then the others, each group in `priority` order.
+
+Review rules do not need the `X-Store-Domain` header.
+
+`{id}` is the review rule ID. A rule of another business returns `403`; an ID that does not exist returns `404`.
+
+**Review rule attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|integer|Review rule ID|
+|enabled|boolean|`false` once deleted|
+|review_type|integer|Always `1` (product review)|
+|reward_type|integer|`1`: points (`reward_points`). `2`: an offer (`offer_id`)|
+|description|string|Description of the rule|
+|reward_points|integer|Points given. `0` when the reward is an offer|
+|offer_id|integer|ID of the offer given, or `null`|
+|max_reward_times|integer|Maximum rewards per customer within `frequency_days`. `0`: no limit|
+|frequency_days|integer|Period in days for `max_reward_times`. `0`: no limit|
+|min_chars|integer|Minimum length of the review text|
+|min_chars_title|integer|Minimum length of the review title|
+|min_pictures|integer|When not `0`, the review must have a published picture|
+|min_videos|integer|When not `0`, the review must have a published video|
+|min_rating|integer|Minimum rating, 1-5|
+|tiers|array|Tiers the customer must be in, each with `id`, `type_name`, `reach_spend`, `reach_points`, `reach_visits` and `description`. Empty: any customer|
+|external_customer_types|array|Judge.me reviewer types the rule applies to: `verified-buyers`, `reviewed-product-buyer` or `requested-by-judge-me`. Empty: any reviewer|
+|created_at|string|Creation date, ISO 8601|
+|timezone_id|integer|Not used, always `null`|
+|priority|integer|Order in which the rules are checked, lowest first. Unique among the business's enabled rules|
+|branch|object|The branch connected to the integration: `id`, `name`, `web_site`, `phone`, `logo`, `cover_photo`, `address`, `virtual_branch_flag`, `is_ecom` and `default`|
+
+The examples after List review rules show `branch` shortened.
+
+## Review Rules [/review-rules{?page,per_page,enabled,integration_id,include}]
+
+### List review rules [GET]
+
+Returns the business's review rules: enabled rules first, then by `priority`.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of rules per page. Default value 15; Maximum value 100|
+|enabled|string|`Optional.` Filter on the state, e.g. `eq%7C1` for enabled rules|
+|integration_id|string|`Optional.` Filter on the integration (POS system ID) of the rule's branch, e.g. `eq%7C5` for Shopify|
+|include|string|`Optional.` Comma-separated: `business_tiers` adds the business's tiers, `review_rules_stats` adds review counts. Both are returned in `included`|
+
+Filters use the format `field=operator|value`. URL-encode the `|` as `%7C`. Operators: `eq` and `in` (comma-separated values).
+
+**Review rules stats** (`included.review_rules_stats`)
+
+|Name|Description|
+|-----|----|
+|total|Reviews received through the business's integrations|
+|total_met|Reviews that met a rule and were rewarded|
+|total_not_met|Reviews by customers that met no rule|
+|total_customers|Reviews left by customers|
+|total_guests|Reviews left by reviewers who are not customers|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": 208,
+              "enabled": true,
+              "review_type": 1,
+              "reward_type": 1,
+              "description": "50 points for a product review",
+              "reward_points": 50,
+              "offer_id": null,
+              "max_reward_times": 2,
+              "frequency_days": 30,
+              "min_chars": 20,
+              "min_chars_title": 0,
+              "min_pictures": 0,
+              "min_videos": 0,
+              "min_rating": 0,
+              "tiers": [
+                {
+                  "id": 287,
+                  "type_name": "VIP",
+                  "reach_spend": 0,
+                  "reach_points": 400,
+                  "reach_visits": 0,
+                  "description": ""
+                }
+              ],
+              "external_customer_types": [],
+              "created_at": "2026-05-21T12:33:33+00:00",
+              "timezone_id": null,
+              "priority": 1,
+              "branch": {
+                "id": "11ec19612cd58f8bbb52e2865c66d9cc",
+                "name": "Online store",
+                "web_site": "https://example.com",
+                "phone": {
+                  "number": "2042345678",
+                  "country_code": null,
+                  "national_format": "2042345678",
+                  "intl_format": "2042345678"
+                },
+                "logo": {
+                  "large": "https://api.kangaroorewards.com/photos/business/278/punches/large/1713257705_661e3ce967290.jpg",
+                  "medium": "https://api.kangaroorewards.com/photos/business/278/punches/medium/1713257705_661e3ce967290.jpg",
+                  "thumbnail": "https://api.kangaroorewards.com/photos/business/278/punches/thumbnail/1713257705_661e3ce967290.jpg"
+                },
+                "cover_photo": {
+                  "large": null,
+                  "medium": null,
+                  "thumbnail": null
+                },
+                "address": {
+                  "formatted": "1055 Canada Pl, Vancouver, BC V6C 0C3, Canada",
+                  "street": "1055 Canada Pl",
+                  "city": "Vancouver",
+                  "region": "BC",
+                  "country": "CA",
+                  "lat": 49.2888,
+                  "long": -123.1111
+                },
+                "virtual_branch_flag": false,
+                "is_ecom": true,
+                "default": true
+              }
+            }
+          ],
+          "links": {
+            "first": "https://api.kangaroorewards.com/review-rules?page=1",
+            "last": "https://api.kangaroorewards.com/review-rules?page=1",
+            "prev": null,
+            "next": null
+          },
+          "meta": {
+            "current_page": 1,
+            "from": 1,
+            "last_page": 1,
+            "path": "https://api.kangaroorewards.com/review-rules",
+            "per_page": 15,
+            "to": 1,
+            "total": 1
+          },
+          "included": {
+            "review_rules_stats": {
+              "total": 120,
+              "total_met": 85,
+              "total_not_met": 20,
+              "total_customers": 105,
+              "total_guests": 15
+            }
+          }
+        }
+
++ Response 400 (application/json)
+
+        {
+          "error": {
+            "status_code": 400,
+            "message": "Bad Request",
+            "description": "The request is missing a required parameter, includes an invalid parameter value, or is otherwise malformed. Hint: supported operators for this endpoint are eq and in.",
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Create a review rule [POST]
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|lang_id|integer|`Required` A language ID|
+|branch_id|string|`Required` ID of a branch of the business, normally the branch connected to the integration|
+|reward_points|integer|`Optional` Points to give, minimum 1. Required without `offer_id`|
+|offer_id|integer|`Optional` An active offer of the business to give instead of points (types 1, 8, 9 and 10). Required without `reward_points`|
+|description|string|`Optional` max: 400 characters|
+|max_reward_times|integer|`Optional` Maximum rewards per customer within `frequency_days`. Default 0 (no limit)|
+|frequency_days|integer|`Optional` Period in days for `max_reward_times`. Default 0 (no limit)|
+|min_chars|integer|`Optional` Minimum length of the review text. Default 0|
+|min_chars_title|integer|`Optional` Minimum length of the review title. Default 0|
+|min_pictures|integer|`Optional` When not 0, the review must have a published picture. Default 0|
+|min_videos|integer|`Optional` When not 0, the review must have a published video. Default 0|
+|min_rating|integer|`Optional` Minimum rating, 1-5. Default 0|
+|tiers|array|`Optional` IDs of enabled tiers of the business. The customer must be in one of them|
+|external_customer_types|array|`Optional` For Judge.me: `verified-buyers`, `reviewed-product-buyer` or `requested-by-judge-me`|
+
+The new rule gets the next `priority` (after the business's highest).
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "lang_id": 1,
+              "branch_id": "11ec19612cd58f8bbb52e2865c66d9cc",
+              "description": "50 points for a product review",
+              "reward_points": 50,
+              "max_reward_times": 2,
+              "frequency_days": 30,
+              "min_chars": 20,
+              "tiers": [287]
+            }
+
++ Response 201 (application/json)
+
+        {
+          "data": {
+            "id": 209,
+            "enabled": true,
+            "review_type": 1,
+            "reward_type": 1,
+            "description": "50 points for a product review",
+            "reward_points": 50,
+            "offer_id": null,
+            "max_reward_times": 2,
+            "frequency_days": 30,
+            "min_chars": 20,
+            "min_chars_title": 0,
+            "min_pictures": 0,
+            "min_videos": 0,
+            "min_rating": 0,
+            "tiers": [
+              {
+                "id": 287,
+                "type_name": "VIP",
+                "reach_spend": 0,
+                "reach_points": 400,
+                "reach_visits": 0,
+                "description": ""
+              }
+            ],
+            "external_customer_types": [],
+            "created_at": "2026-12-03T15:10:42+00:00",
+            "timezone_id": null,
+            "priority": 2,
+            "branch": {
+              "id": "11ec19612cd58f8bbb52e2865c66d9cc",
+              "name": "Online store"
+            }
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "reward_points": [
+            "The reward points field is required when offer id is not present."
+          ],
+          "offer_id": [
+            "The offer id field is required when reward points is not present."
+          ]
+        }
+
+## Review Rules Bulk Update [/review-rules/bulk]
+
+### Create and delete review rules [PATCH]
+
+Creates and deletes several review rules in one request. All changes are applied together: if one fails, none is saved.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|review_rules|object|`Required` Must contain `create`, `delete` or both|
+|review_rules.create|array|`Optional` Rules to create, each with the body parameters of Create a review rule|
+|review_rules.delete|array|`Optional` IDs of review rules to delete|
+
+The response lists the created rules and the deleted IDs.
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "review_rules": {
+                "create": [
+                  {
+                    "lang_id": 1,
+                    "branch_id": "11ec19612cd58f8bbb52e2865c66d9cc",
+                    "reward_points": 100,
+                    "min_pictures": 1
+                  }
+                ],
+                "delete": [208]
+              }
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "review_rules": [
+              {
+                "id": 210,
+                "enabled": true,
+                "review_type": 1,
+                "reward_type": 1,
+                "description": "",
+                "reward_points": 100,
+                "offer_id": null,
+                "max_reward_times": 0,
+                "frequency_days": 0,
+                "min_chars": 0,
+                "min_chars_title": 0,
+                "min_pictures": 1,
+                "min_videos": 0,
+                "min_rating": 0,
+                "tiers": [],
+                "external_customer_types": [],
+                "created_at": "2026-12-03T15:12:05+00:00",
+                "timezone_id": null,
+                "priority": 3,
+                "branch": {
+                  "id": "11ec19612cd58f8bbb52e2865c66d9cc",
+                  "name": "Online store"
+                }
+              }
+            ],
+            "deleted": {
+              "ids": [208]
+            }
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "review_rules": [
+            "The review_rules payload must include at least one create or delete operation."
+          ]
+        }
+
+## Review Rule [/review-rules/{id}{?include}]
+
++ Parameters
+    + id: 208 (number, required) - Review rule ID
+
+### Retrieve a review rule [GET]
+
+Add `?include=business_tiers,review_rules_stats` to return the business's tiers and the review counts in `included`, as in List review rules.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 208,
+            "enabled": true,
+            "review_type": 1,
+            "reward_type": 1,
+            "description": "50 points for a product review",
+            "reward_points": 50,
+            "offer_id": null,
+            "max_reward_times": 2,
+            "frequency_days": 30,
+            "min_chars": 20,
+            "min_chars_title": 0,
+            "min_pictures": 0,
+            "min_videos": 0,
+            "min_rating": 0,
+            "tiers": [],
+            "external_customer_types": [],
+            "created_at": "2026-05-21T12:33:33+00:00",
+            "timezone_id": null,
+            "priority": 1,
+            "branch": {
+              "id": "11ec19612cd58f8bbb52e2865c66d9cc",
+              "name": "Online store"
+            }
+          }
+        }
+
++ Response 403 (application/json)
+
+        {
+          "error": {
+            "message": "This action is unauthorized.",
+            "description": "This action is unauthorized.",
+            "status_code": 403,
+            "link": "https://api.kangaroorewards.com/docs"
+          }
+        }
+
+### Update a review rule [PATCH]
+
+Send only the attributes to change. Saving a rule also enables it, so updating a deleted rule restores it. The tiers of a rule cannot be changed with this endpoint.
+
+*Body parameters*
+
+|Name|Type|Description|
+|-----|----|-----------|
+|branch_id|string|`Optional` ID of a branch of the business|
+|reward_points|integer|`Optional` Points to give, minimum 1|
+|offer_id|integer|`Optional` An active offer of the business (types 1, 8, 9 and 10). Send `null` to give points instead|
+|description|string|`Optional` max: 400 characters|
+|max_reward_times|integer|`Optional`|
+|frequency_days|integer|`Optional`|
+|min_chars|integer|`Optional`|
+|min_chars_title|integer|`Optional`|
+|min_pictures|integer|`Optional`|
+|min_videos|integer|`Optional`|
+|min_rating|integer|`Optional`|
+|priority|integer|`Optional` Minimum 1. Must not be used by another enabled rule of the business|
+|external_customer_types|array|`Optional` `verified-buyers`, `reviewed-product-buyer` or `requested-by-judge-me`|
+
++ Request (application/json)
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
+    + Body
+
+            {
+              "reward_points": 75,
+              "priority": 1
+            }
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 208,
+            "enabled": true,
+            "review_type": 1,
+            "reward_type": 1,
+            "description": "50 points for a product review",
+            "reward_points": 75,
+            "offer_id": null,
+            "max_reward_times": 2,
+            "frequency_days": 30,
+            "min_chars": 20,
+            "min_chars_title": 0,
+            "min_pictures": 0,
+            "min_videos": 0,
+            "min_rating": 0,
+            "tiers": [],
+            "external_customer_types": [],
+            "created_at": "2026-05-21T12:33:33+00:00",
+            "timezone_id": null,
+            "priority": 1,
+            "branch": {
+              "id": "11ec19612cd58f8bbb52e2865c66d9cc",
+              "name": "Online store"
+            }
+          }
+        }
+
++ Response 422 (application/json)
+
+        {
+          "priority": [
+            "The priority has already been taken."
+          ]
+        }
+
+### Delete a review rule [DELETE]
+
+Disables the review rule: it no longer gives rewards. Returns the rule with `enabled` set to `false`.
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <your_application_key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+
++ Response 200 (application/json)
+
+        {
+          "data": {
+            "id": 208,
+            "enabled": false,
+            "review_type": 1,
+            "reward_type": 1,
+            "description": "50 points for a product review",
+            "reward_points": 75,
+            "offer_id": null,
+            "max_reward_times": 2,
+            "frequency_days": 30,
+            "min_chars": 20,
+            "min_chars_title": 0,
+            "min_pictures": 0,
+            "min_videos": 0,
+            "min_rating": 0,
+            "tiers": [],
+            "external_customer_types": [],
+            "created_at": "2026-05-21T12:33:33+00:00",
+            "timezone_id": null,
+            "priority": 1,
+            "branch": {
+              "id": "11ec19612cd58f8bbb52e2865c66d9cc",
+              "name": "Online store"
+            }
+          }
+        }
+
+# Data Structures

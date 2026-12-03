@@ -2,7 +2,81 @@
 
 # Group Questions
 
-## Questions [/questions{?page}]
+## Questions [/questions{?page,per_page,include,created_at,type,product_id}]
+
+### List questions [GET]
+
+Returns the store's questions, newest first.
+
+**Query Parameters**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|page|integer|`Optional.` Page to return. Default value page=1|
+|per_page|integer|`Optional.` Number of questions per page. Default value 15; Maximum value 100|
+|include|string|`Optional.` `question_replies` adds the replies, newest first|
+|created_at|string|`Optional.` Filter on the creation date, ISO 8601, e.g. `gte%7C2026-11-01T00:00:00-05:00` or `between%7C2026-11-01T00:00:00-05:00,2026-11-30T23:59:59-05:00`|
+|type|integer|`Optional.` Filter on the type, e.g. `eq%7C1`. 1: product question, 2: website question|
+|product_id|string|`Optional.` Filter on the product ID in the integration, e.g. `eq%7C5157526`|
+
+Filters use the format `field=operator|value`. URL-encode the `|` as `%7C`. Operators: `eq`, `gt`, `gte`, `lt`, `lte` and `between` (two comma-separated values). A filter with another operator is ignored.
+
+The response has no pagination metadata. Request the next `page` until it returns fewer questions than `per_page`.
+
+**Question attributes**
+
+|Name|Type|Description|
+|-----|----|-----------|
+|id|string|Question ID|
+|created_at|string|Creation date, ISO 8601|
+|email|string|Email of the person who asked|
+|first_name|string|First name of the person who asked|
+|body|string|The question|
+|product_id|string|Product ID in the integration, for a product question|
+|type|integer|1: product question, 2: website question|
+|source|integer|1: website page, 2: review widget|
+|question_replies|array|With `include=question_replies`: the replies, each with `id`, `created_at`, `body` and `email`|
+
++ Request
+    + Headers
+
+            Authorization: Bearer <access_token>
+            X-Application-Key: <X-Application-Key>
+            Accept: application/vnd.kangaroorewards.api.v1+json;
+            X-Store-Domain: <store_domain>;
+
++ Response 200 (application/json)
+
+        {
+          "data": [
+            {
+              "id": "603b051e-9ba0-49cf-a111-b9f622c5c9a6",
+              "created_at": "2026-11-20T14:02:51+00:00",
+              "email": "lisa@example.com",
+              "first_name": "Lisa",
+              "body": "What are the key features and benefits of this product?",
+              "product_id": "5157526",
+              "type": 1,
+              "source": 1,
+              "question_replies": [
+                {
+                  "id": "8d1f6c3e-0f4b-4a52-9a77-1c2a3b4c5d6e",
+                  "created_at": "2026-11-21T09:15:00+00:00",
+                  "body": "It is waterproof and has a two-year warranty.",
+                  "email": "support@example.com"
+                }
+              ]
+            }
+          ]
+        }
+
++ Response 401 (application/json)
+    + Attributes (Questions Error 401)
+
++ Response 422 (application/json)
+    + Attributes
+        + created_at (array)
+            + `The created_at does not match the format Y-m-d\TH:i:sP.` (string)
 
 ### Create a question [POST]
 
